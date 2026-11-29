@@ -66,7 +66,7 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │
 ├── data/                           # Datasets
 │   ├── raw/                        # Original downloaded data, never modified
-│   └── preprocessed/               # Cleaned / split data produced by src/preprocessing
+│   └── processed/                  # Cleaned / split data produced by src/preprocessing
 │
 ├── src/                            # Core, reusable code — imported by scripts, dashboard and tests
 │   ├── preprocessing/              # Data validation, cleaning, chronological train/val/test split
@@ -91,11 +91,10 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── pull_request_template.md    # Default pull request description (summary, Jira key, reviewer)
 │   └── CODEOWNERS                  # Required approvers for main: Trần Phúc Khánh or Trịnh Gia Huy
 │
-├── .gitignore                      # Excludes raw and preprocessed data (data/raw/, data/preprocessed/) and .env
+├── .gitignore                      # Excludes local datasets and .env
 ├── requirements.txt                # Python dependencies (installed by CI and for local setup)
 └── README.md                       # Project introduction (this file)
 ```
-
 ---
 
 ## Dataset Credits
