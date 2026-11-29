@@ -62,7 +62,7 @@ Nguồn: [kaggle.com/datasets/kartik2112/fraud-detection](https://www.kaggle.com
 | `job` | Nghề nghiệp chủ thẻ |
 | `dob` | Ngày sinh chủ thẻ |
 | `trans_num` | Mã giao dịch (duy nhất cho mỗi giao dịch) |
-| `unix_time` | Thời điểm giao dịch dạng Unix timestamp (số giây) |
+| `unix_time` | Thời điểm giao dịch dạng Unix timestamp (số giây); lệch khoảng 7 năm so với `trans_date_trans_time` |
 | `merch_lat` | Vĩ độ điểm bán |
 | `merch_long` | Kinh độ điểm bán |
 | `is_fraud` | Nhãn: 1 = gian lận, 0 = bình thường |
@@ -252,7 +252,7 @@ Trung bình của nhóm gian lận và nhóm bình thường, cùng độ lệch
 | `V27` | 0,404 | +0,171 | −0,000 |
 | `V28` | 0,330 | +0,076 | −0,000 |
 
-**Tỷ lệ gian lận theo giờ** (giờ = `(Time // 3600) % 24`, tính từ giao dịch đầu tiên)
+**Tỷ lệ gian lận theo giờ** (giờ = `(Time // 3600) % 24`, tính từ giao dịch đầu tiên; `Time` là thời gian tương đối, **không phải giờ thực tế**)
 
 | Giờ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -578,6 +578,8 @@ Mỗi dataset có một bộ đầu vào (input) riêng, không gộp thành m�
 3. **Cột chứa đáp án hoặc thông tin sinh ra sau khi biết đáp án** không bao giờ được đưa vào model.
 4. Bộ mã hoá (one-hot, đếm tần suất, chuẩn hoá) chỉ fit trên tập train.
 5. Thuộc tính nhạy cảm (giới tính, tuổi, nghề nghiệp) không dùng mặc định; nếu thử thì báo cáo riêng.
+6. **Thống kê dùng để chọn đặc trưng chỉ tính trên tập train.** Các số liệu trong cột "Lý do" bên dưới lấy từ phần "Phân tích dataset", tức là tính trên **toàn bộ** dữ liệu có nhãn, nên chỉ là **gợi ý từ khảo sát ban đầu**. Trước khi chốt đặc trưng, phải tính lại trên tập train (theo [Temporal-split-checklist.md](Temporal-split-checklist.md)), không dùng nhãn của validation / holdout để định hướng.
+7. **Danh sách mô hình chỉ là ứng viên thử nghiệm**, chưa kết luận mô hình nào tốt nhất trước khi có kết quả thực nghiệm.
 
 ---
 
@@ -596,7 +598,7 @@ Mỗi dataset có một bộ đầu vào (input) riêng, không gộp thành m�
 | 7. Khớp thông tin | `M1`–`M9` (đổi `T`/`F` thành 1/0, `M4` one-hot) | `M1`–`M9` | Kết quả khớp tên / địa chỉ, ý nghĩa nghiệp vụ rõ |
 | 8. Thiết bị và mạng | `has_identity`, `DeviceType`, `os` (rút gọn từ `id_30`), `browser` (rút gọn từ `id_31`), `id_01`–`id_38` | file identity | Chỉ có ở 24% giao dịch nhưng nhóm này có tỷ lệ gian lận 7,85% so với 2,09%. Chỉ dùng cho mô hình cây (tự xử lý giá trị thiếu) |
 | 9. Nhóm `V` chọn lọc | Bỏ cột thiếu > 80%; gom các cột có cùng tỷ lệ thiếu thành nhóm, mỗi nhóm giữ vài cột ít tương quan với nhau | `V1`–`V339` | 339 cột trùng thông tin nhiều; giữ hết làm chậm và dễ quá khớp. Thêm ở bước sau, không dùng trong bản đầu |
-| 10. Định danh thẻ tự dựng | `uid = card1 + addr1 + (ngày giao dịch − D1)`; từ `uid`: số giao dịch trước đó, số tiền trung bình / độ lệch chuẩn trước đó, `amt / trung bình`, thời gian từ giao dịch trước | `card1`, `addr1`, `D1`, `TransactionDT` | IEEE-CIS không có mã thẻ. `ngày − D1` ước lượng ngày mở thẻ nên cùng giá trị trên một thẻ. Đây là phần kiểm tra "tự dựng định danh thẻ", làm sau cùng vì dễ leakage nhất |
+| 10. Định danh thẻ ước lượng | `uid = card1 + addr1 + (ngày giao dịch − D1)`; từ `uid`: số giao dịch trước đó, số tiền trung bình / độ lệch chuẩn trước đó, `amt / trung bình`, thời gian từ giao dịch trước | `card1`, `addr1`, `D1`, `TransactionDT` | IEEE-CIS không có mã thẻ. `uid` chỉ là **định danh ước lượng**: giả định `ngày − D1` là ngày mở thẻ, nhưng ý nghĩa chính xác của `D1` **chưa được công bố**. Phải kiểm chứng trước khi dùng (ví dụ trong cùng một `uid`, `card4`, `card6`, `P_emaildomain` gần như không đổi). Làm sau cùng vì dễ leakage nhất |
 
 **Không đưa vào model:** `TransactionID` (chỉ để nối bảng), `TransactionDT` dạng thô (chỉ để chia tập và tính giờ/thứ), `isFraud` (đáp án).
 
@@ -629,16 +631,25 @@ Mỗi dataset có một bộ đầu vào (input) riêng, không gộp thành m�
 | `lat`, `long`, `merch_lat`, `merch_long` dạng thô | Chỉ dùng để tính khoảng cách |
 | `city`, `state`, `zip` | Hàng trăm giá trị, dễ học vẹt theo vị trí |
 | `gender`, `dob` (tuổi), `job` | Thuộc tính nhạy cảm, không dùng mặc định |
-| `unix_time` | Trùng thông tin với `trans_date_trans_time` |
+| `unix_time` | Lệch khoảng 7 năm so với `trans_date_trans_time` (ví dụ `2019-01-01 00:00:18` có `unix_time = 1325376018`, tức `2012-01-01 00:00:18` UTC); chỉ dùng `trans_date_trans_time` làm thời gian |
 | `is_fraud` | Đáp án |
 
 ---
 
 ### C. CardHistory-Fraud
 
-**Cách chia tập:** dùng cột `split` có sẵn (train trước 2018 + 01–06/2018 của 80% thẻ; validation: 01–06/2018 của 20% thẻ còn lại; test: 07/2018 – 03/2020). Đánh giá theo cách của bộ dữ liệu: bỏ "IBM's original fraud" và "attempt on a blocked card" khỏi kết quả chính.
+**Cách chia tập:** dùng cột `split` có sẵn (train: trước 2018 + 01–06/2018 của 80% thẻ; validation: 01–06/2018 của 20% thẻ còn lại; test: 07/2018 – 03/2020). Bỏ "IBM's original fraud" và "attempt on a blocked card" khỏi kết quả chính, theo cách của bộ dữ liệu.
 
-Gian lận trong bộ này chủ yếu chỉ thấy được qua lịch sử của thẻ, nên lịch sử được tóm thành các đặc trưng dạng bảng theo nhiều cửa sổ thời gian. Mô hình phù hợp nhất là **LightGBM**: xử lý tốt dữ liệu bảng rất lớn (25 triệu dòng), nhanh, ít tốn bộ nhớ và hỗ trợ sẵn biến danh mục; **XGBoost** (`tree_method="hist"`) là lựa chọn thay thế.
+**Lưu ý: train và validation chồng lấn thời gian.** Cả hai đều có giao dịch 01–06/2018; hai tập chỉ tách nhau **theo thẻ**, không theo thời gian. Chỉ tập test (từ 07/2018) mới nằm hoàn toàn sau train. Khi báo kết quả validation phải ghi rõ điều này.
+
+**Hai cách đánh giá trên tập test:**
+
+| Cách | Làm thế nào | Ý nghĩa |
+|---|---|---|
+| Benchmark hồi cứu | Xếp hạng toàn bộ tập test, rồi chọn đường cảnh báo (theo K hoặc theo quy tắc của bộ dữ liệu: tối đa 5 cảnh báo nhầm cho mỗi vụ bắt được) | So các mô hình với nhau và với kết quả mẫu của bộ dữ liệu; chỉ làm được khi đã có đủ dữ liệu của cả giai đoạn |
+| Ngưỡng cố định từ validation | Chọn ngưỡng trên validation, áp nguyên ngưỡng đó lên test | Gần với cách chạy thật: mỗi giao dịch đến được quyết định ngay; báo kèm tỷ lệ cảnh báo thực tế trên test |
+
+Gian lận trong bộ này chủ yếu chỉ thấy được qua lịch sử của thẻ, nên lịch sử được tóm thành các đặc trưng dạng bảng theo nhiều cửa sổ thời gian. **Ứng viên ưu tiên thử trước:** **LightGBM** (phù hợp dữ liệu bảng rất lớn: 25 triệu dòng, nhanh, ít tốn bộ nhớ, hỗ trợ sẵn biến danh mục) và **XGBoost** (`tree_method="hist"`). Kết luận mô hình nào tốt hơn sau khi có kết quả thực nghiệm.
 
 **Bảng đặc trưng** (tham khảo 46 đặc trưng của mô hình XGBoost mẫu trong `baselines/weights/xgboost-geo.json`)
 
@@ -678,10 +689,19 @@ Hai bộ dữ liệu phẳng, không có lịch sử thẻ, dùng làm nhóm đ�
 | Nhóm | Đặc trưng | Lý do |
 |---|---|---|
 | 1. Giao dịch | `amount_usd` (log), `merchant_category`, `channel`, `card_type` | Thông tin cơ bản; `Gift Cards`, `Crypto Exchange`, `Gaming` có tỷ lệ gian lận 5,5–7,3% |
-| 2. Xác thực và bảo mật | `auth_method`, `cvv_retry_count`, `used_vpn`, `ip_country_mismatch`, `billing_shipping_mismatch`, `is_ai_generated_scam_attempt` | Nhóm tín hiệu mạnh nhất: nhập lại CVV 2 lần → 41,7%; IP khác quốc gia → 16,5%; không xác thực → 6,4% |
+| 2. Xác thực và bảo mật | `auth_method`, `cvv_retry_count`, `used_vpn`, `ip_country_mismatch`, `billing_shipping_mismatch` | Nhóm tín hiệu mạnh nhất trong khảo sát: nhập lại CVV 2 lần → 41,7%; IP khác quốc gia → 16,5%; không xác thực → 6,4% |
 | 3. Hành vi tính sẵn | `hours_since_last_txn`, `txn_count_last_24h`, `velocity_score`, `is_new_merchant`, `is_foreign_transaction`, `distance_from_home_km` | Đặc trưng lịch sử đã được tính sẵn thành cột, thay cho việc tự tính từ mã thẻ |
-| 4. Rủi ro và hồ sơ | `merchant_risk_score`, `prior_disputes`, `card_age_months`, `account_balance_usd` | Thông tin hồ sơ; lưu ý `merchant_risk_score` ngoài đời thường được tính từ lịch sử gian lận |
-| 5. Thời gian và thiết bị | `time_of_day_hour`, `day_of_week`, `device_type` | Giữ để so sánh với các bộ có lịch sử; thống kê ban đầu không thấy khác biệt |
+| 4. Rủi ro và hồ sơ | `prior_disputes`, `card_age_months`, `account_balance_usd` | Thông tin hồ sơ của thẻ / khách hàng |
+| 5. Thời gian và thiết bị | `time_of_day_hour`, `day_of_week`, `device_type` | Giữ để so sánh với các bộ có lịch sử; khảo sát ban đầu không thấy khác biệt |
+
+**Cần kiểm tra trước khi dùng (nguy cơ lộ đáp án):**
+
+| Cột | Vì sao cần kiểm tra |
+|---|---|
+| `is_ai_generated_scam_attempt` | Không rõ cờ này có sẵn **tại thời điểm chấm giao dịch** hay chỉ có sau khi điều tra |
+| `merchant_risk_score` | Ngoài đời, điểm rủi ro điểm bán thường được tính từ lịch sử gian lận; nếu tính cả gian lận của chính các giao dịch đang đánh giá thì là target leakage |
+
+Chạy baseline **có và không có** hai cột này. Nếu kết quả chênh lệch lớn, hai cột không được đưa vào bộ đặc trưng chính và phải ghi rõ trong báo cáo.
 
 **Không đưa vào model:** `id` (mã dòng), `is_fraud` (đáp án). `customer_age` không dùng mặc định (thuộc tính nhạy cảm).
 
@@ -691,15 +711,16 @@ Hai bộ dữ liệu phẳng, không có lịch sử thẻ, dùng làm nhóm đ�
 
 | Nhóm | Đặc trưng | Lý do |
 |---|---|---|
-| 1. Thành phần PCA | `V1`–`V28` | Đã chuẩn hoá sẵn; là toàn bộ thông tin gốc của giao dịch |
+| 1. Thành phần PCA | `V1`–`V28` | Thông tin gốc của giao dịch đã được biến đổi bằng PCA. **PCA không đồng nghĩa với chuẩn hoá**: các cột có trung bình bằng 0 nhưng độ lệch chuẩn khác nhau (0,33–1,96), nên Logistic Regression vẫn cần chuẩn hoá (fit trên train) |
 | 2. Số tiền | `log(1 + Amount)` | Phân bố số tiền rất lệch |
-| 3. Thời gian | `hour = (Time // 3600) % 24` | Tỷ lệ gian lận lúc 2h là 1,71% so với 0,05–0,3% ban ngày |
+| 3. Thời gian | `hour_since_start = (Time // 3600) % 24` | `Time` là số giây tính từ giao dịch đầu tiên, **không phải giờ thực tế**. Khảo sát thấy giờ thứ 2 (tính từ giao dịch đầu) có tỷ lệ gian lận 1,71% so với 0,05–0,3% ở các giờ đông giao dịch |
 
 **Không đưa vào model:** `Time` dạng thô (chỉ có 2 ngày, dùng để chia tập), `Class` (đáp án).
 
 **Dùng S6E11 và ULB để điều chỉnh số liệu khi thử nghiệm**
 
-- **Hạ tỷ lệ gian lận của S6E11** (bỏ bớt mẫu gian lận trong tập đánh giá) xuống mức của ULB (khoảng 0,17%) để xem cùng một mô hình giảm hiệu quả bao nhiêu khi gian lận hiếm hơn.
+- **Đánh giá chính luôn giữ nguyên tỷ lệ gian lận tự nhiên** của tập đánh giá (S6E11: 1,67%).
+- **Thí nghiệm bổ sung, báo cáo riêng:** hạ tỷ lệ gian lận của S6E11 (bỏ bớt mẫu gian lận trong tập đánh giá) xuống mức của ULB (khoảng 0,17%) để xem cùng một mô hình giảm hiệu quả bao nhiêu khi gian lận hiếm hơn.
 - **Dùng ULB để kiểm tra nhanh** pipeline, cách tính metric và cách xử lý mất cân bằng (class weight, lấy mẫu lại) trước khi chạy trên các bộ lớn.
 
 ---
@@ -710,6 +731,6 @@ Hai bộ dữ liệu phẳng, không có lịch sử thẻ, dùng làm nhóm đ�
 |---|---|---|---|---|
 | IEEE-CIS | Bảng | Khoảng 40, tăng dần khi thêm nhóm 8–10 | Theo `TransactionDT` | `isFraud`, `TransactionID` |
 | Sparkov | Bảng | Khoảng 35–40 (gồm 14 cột one-hot danh mục) | Theo thời gian, holdout = `fraudTest.csv` | `is_fraud`, ID, thông tin cá nhân |
-| CardHistory | Bảng | Khoảng 50 | Cột `split` có sẵn | `scenario*`, `origin`, `episode`, `is_probe`, `errors` hiện tại |
-| S6E11 | Bảng | 24 | Ngẫu nhiên, giữ tỷ lệ | `is_fraud` |
+| CardHistory | Bảng | Khoảng 50 | Cột `split` có sẵn (train và validation chồng lấn thời gian) | `scenario*`, `origin`, `episode`, `is_probe`, `errors` hiện tại |
+| S6E11 | Bảng | 21 (+2 cột cần kiểm tra) | Ngẫu nhiên, giữ tỷ lệ | `is_fraud` |
 | ULB | Bảng | 30 | Theo `Time` | `Class` |
