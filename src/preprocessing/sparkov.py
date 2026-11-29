@@ -1,0 +1,89 @@
+# Tải dataset Sparkov và tạo bộ train và test pilot ngẫu nhiên
+import csv
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+
+from .dataset_files import download_files, require_files, stage_files
+
+SPARKOV_URL = "https://api.kaggle.com/v1/datasets/download/kartik2112/fraud-detection"
+TRAIN_FILE = "fraudTrain.csv"
+TEST_FILE = "fraudTest.csv"
+SPLIT_FILES = (TRAIN_FILE, TEST_FILE)
+TIMESTAMP_COLUMN = "trans_date_trans_time"
+LABEL_COLUMN = "is_fraud"
+
+@dataclass(frozen=True)
+class SplitSummary:
+    rows: int
+    frauds: int
+    first_time: datetime
+    last_time: datetime
+
+# Lấy mẫu ngẫu nhiên bằng Pandas, sắp theo thời gian giao dịch và lưu CSV.
+def _write_sample(source: Path, destination: Path, count: int, random_state: int) -> None:
+    with source.open(encoding="utf-8-sig", newline="") as original:
+        header = next(csv.reader(original), [])
+        original.seek(0)
+        df_full = pd.read_csv(original, dtype=str, keep_default_na=False)
+
+    if TIMESTAMP_COLUMN not in df_full.columns:
+        raise ValueError(f"{source.name} is missing {TIMESTAMP_COLUMN}")
+    if count > len(df_full):
+        raise ValueError(f"{source.name}: need {count:,} rows, found {len(df_full):,}")
+
+    df_small = df_full.sample(n=count, random_state=random_state)
+    df_small = df_small.sort_values(TIMESTAMP_COLUMN, kind="stable")
+    df_small.to_csv(destination, index=False, header=header, lineterminator="\n")
+
+# Kiểm tra số dòng, nhãn 0/1 và mốc thời gian của hai tập trước khi dùng.
+def _summarize_sample(path: Path, expected_rows: int) -> SplitSummary:
+    sample = pd.read_csv(path, usecols=[TIMESTAMP_COLUMN, LABEL_COLUMN], dtype=str, keep_default_na=False)
+    if len(sample) != expected_rows:
+        raise ValueError(f"Row count mismatch in {path.name}")
+    if not sample[LABEL_COLUMN].isin(["0", "1"]).all():
+        raise ValueError(f"Invalid labels in {path.name}")
+
+    times = pd.to_datetime(sample[TIMESTAMP_COLUMN])
+    if times.isna().any() or not times.is_monotonic_increasing:
+        raise ValueError(f"Invalid timestamps in {path.name}")
+    return SplitSummary(
+        len(sample),
+        int(sample[LABEL_COLUMN].eq("1").sum()),
+        times.iloc[0].to_pydatetime(),
+        times.iloc[-1].to_pydatetime(),
+    )
+
+def _summarize_splits(directory: Path, train_rows: int, test_rows: int) -> tuple[SplitSummary, SplitSummary]:
+    require_files(directory, SPLIT_FILES)
+    train = _summarize_sample(directory / TRAIN_FILE, train_rows)
+    test = _summarize_sample(directory / TEST_FILE, test_rows)
+    if train.last_time >= test.first_time:
+        raise ValueError("Train/test time overlap")
+    return train, test
+
+# Tải tệp gốc và lưu mỗi mẫu train/test theo số dòng và seed.
+def prepare_sparkov(
+    data_dir: Path,
+    train_rows: int,
+    test_rows: int,
+    seed: int,
+) -> tuple[Path, Path, SplitSummary, SplitSummary]:
+    if min(train_rows, test_rows) < 1:
+        raise ValueError("Row counts must be positive")
+
+    root = data_dir.resolve()
+    raw_dir = root / "raw" / "sparkov"
+    sample_dir = root / "processed" / "sparkov_small" / f"train-{train_rows}_test-{test_rows}_seed-{seed}_pandas"
+    download_files(SPARKOV_URL, raw_dir, SPLIT_FILES)
+
+    if not sample_dir.exists():
+        random_state = seed % (2**32)
+        with stage_files(sample_dir, SPLIT_FILES) as staged:
+            _write_sample(raw_dir / TRAIN_FILE, staged / TRAIN_FILE, train_rows, random_state)
+            _write_sample(raw_dir / TEST_FILE, staged / TEST_FILE, test_rows, random_state)
+            _summarize_splits(staged, train_rows, test_rows)
+    train, test = _summarize_splits(sample_dir, train_rows, test_rows)
+    return raw_dir, sample_dir, train, test

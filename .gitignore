@@ -1,1 +1,6 @@
 .env
+/data/ieee-fraud-detection.zip
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
