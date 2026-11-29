@@ -1,8 +1,8 @@
 import shutil
+import subprocess
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 
@@ -48,15 +48,25 @@ def extract_files(archive_path: Path, destination: Path, filenames: tuple[str, .
                 shutil.copyfileobj(source, output)
 
 
-# Tải dữ liệu công khai.
-def download_files(url: str, destination: Path, filenames: tuple[str, ...]) -> None:
+# Dùng Kaggle CLI khi chưa có dữ liệu gốc tại máy.
+def download_files(dataset_handle: str, destination: Path, filenames: tuple[str, ...]) -> None:
     if destination.exists():
         require_files(destination, filenames)
         return
 
     with stage_files(destination, filenames) as staged:
-        archive_path = staged.parent / "download.zip"
-        request = Request(url, headers={"User-Agent": "Kaggle API Client"})
-        with urlopen(request, timeout=60) as response, archive_path.open("wb") as output:
-            shutil.copyfileobj(response, output, length=1024 * 1024)
-        extract_files(archive_path, staged, filenames)
+        try:
+            subprocess.run(
+                ["kaggle", "datasets", "download", "-d", dataset_handle, "-p", str(staged.parent), "-q"],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except FileNotFoundError:
+            raise ValueError("Install Kaggle CLI: python -m pip install kaggle") from None
+        except subprocess.CalledProcessError:
+            raise ValueError(f"Kaggle download failed for {dataset_handle}. Check login and network.") from None
+
+        archive_name = f"{dataset_handle.rsplit('/', 1)[-1]}.zip"
+        require_files(staged.parent, (archive_name,))
+        extract_files(staged.parent / archive_name, staged, filenames)

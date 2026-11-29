@@ -1,10 +1,9 @@
+# Tải dataset ULB và lấy mẫu ngẫu nhiên.
 from pathlib import Path
-
 import pandas as pd
-
 from .dataset_files import download_files, require_files, stage_files
 
-ULB_URL = "https://api.kaggle.com/v1/datasets/download/mlg-ulb/creditcardfraud"
+ULB_DATASET = "mlg-ulb/creditcardfraud"
 ULB_FILE = "creditcard.csv"
 
 
@@ -27,7 +26,7 @@ def prepare_ulb(data_dir: Path, sample_rows: int, seed: int) -> tuple[Path, Path
     root = data_dir.resolve()
     raw_dir = root / "raw" / "ulb"
     sample_dir = root / "processed" / "ulb_small" / f"rows-{sample_rows}_seed-{seed}"
-    download_files(ULB_URL, raw_dir, (ULB_FILE,))
+    download_files(ULB_DATASET, raw_dir, (ULB_FILE,))
 
     if not sample_dir.exists():
         full = pd.read_csv(raw_dir / ULB_FILE, dtype=str, keep_default_na=False)
