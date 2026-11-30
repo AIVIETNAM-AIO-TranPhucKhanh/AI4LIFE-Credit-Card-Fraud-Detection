@@ -91,10 +91,38 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── pull_request_template.md    # Default pull request description (summary, Jira key, reviewer)
 │   └── CODEOWNERS                  # Required approvers for main: Trần Phúc Khánh or Trịnh Gia Huy
 │
-├── .gitignore                      # Excludes model artifacts (*.pkl, *.joblib, *.pt), *.parquet and .env
+├── .gitignore                      # Excludes local datasets and .env
 ├── requirements.txt                # Python dependencies (installed by CI and for local setup)
 └── README.md                       # Project introduction (this file)
 ```
+
+## Prepare transaction datasets
+
+Run these commands from the repository root. Each command downloads or reuses the original files and creates a random CSV sample.
+
+For downloads, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). The CLI and authentication are only needed for downloads. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
+
+```powershell
+python -m scripts.prepare_datasets ulb --seed 42
+python -m scripts.prepare_datasets sparkov --seed 42
+python -m scripts.prepare_datasets sparkov --cards 20 --seed 42
+python -m scripts.prepare_datasets ieee-cis --seed 42
+```
+
+The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row mode, set `--rows` to change the sample size and `--test-rows` to change the Sparkov test size. For Sparkov card mode, set `--cards` to the number of cards to sample. Omit `--seed` to draw a new sample. The script prints each output path and its fraud count.
+
+| Dataset | Original files | CSV samples |
+| --- | --- | --- |
+| ULB–Worldline | `data/raw/ulb/creditcard.csv` | `data/processed/ulb_small/rows-25000_seed-42/creditcard.csv` |
+| Sparkov | `data/raw/sparkov/` | Row sample at `data/processed/sparkov_small/train-25000_test-10000_seed-42_pandas/`<br>Card sample at `data/processed/sparkov_small/cards-20_seed-42/` |
+| IEEE-CIS | `data/ieee-fraud-detection.zip`<br>`data/raw/ieee-cis/` | `data/processed/ieee_cis_small/rows-25000_seed-42/train.csv` |
+
+Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
+
+For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account, separately from access to the private Git repository. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
+
+If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
+
 ---
 
 <div align="center">
