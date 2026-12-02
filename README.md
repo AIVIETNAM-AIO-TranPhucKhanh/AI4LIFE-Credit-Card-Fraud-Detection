@@ -119,11 +119,9 @@ The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row m
 
 Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
 
-For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account, separately from access to the private Git repository. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
+For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
 
 If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
-
----
 
 ## Dataset Credits
 
@@ -154,6 +152,54 @@ This project uses the following public datasets. All rights belong to their resp
 
 - **IBM TabFormer** (base data of CardHistory-Fraud): Inkit Padhi et al. *Tabular Transformers for Modeling Multivariate Time Series.* ICASSP 2021 (arXiv:2011.01843); Erik Altman. *Synthesizing Credit Card Transactions.* arXiv:1910.03033, 2019.
 - CardHistory-Fraud also uses city coordinates from [GeoNames](https://www.geonames.org) (CC BY 4.0); see the dataset's `NOTICE` file.
+
+---
+
+## Split full datasets for training
+
+After preparing the original files, run this from the repository root.
+
+```powershell
+python -m scripts.split_datasets all
+```
+
+Pass `sparkov`, `ulb`, or `ieee-cis` to process one dataset. Pass `--data-dir <path>` to point at an existing `data` directory. The script prints the output directory under `data/processed/training/<dataset>/v2-…` and saves `train.csv`, `val.csv`, `test.csv`, and `manifest.json` there. The manifest records raw file metadata, time origin, cutoffs, row counts, and fraud counts and rates. The script reuses a complete run for the same split version and source file sizes and modification times.
+
+| Dataset | Chronological split |
+| --- | --- |
+| Sparkov | Use the last three calendar months of `fraudTrain.csv` as validation and keep `fraudTest.csv` as test. |
+| ULB | Split `creditcard.csv` approximately 60/20/20 into train/val/test. |
+| IEEE-CIS | Split labeled `train_transaction.csv` approximately 70/15/15 into train/val/test. The Kaggle competition test data has no public labels. [Competition data](https://www.kaggle.com/c/ieee-fraud-detection/data?select=train_transaction.csv) |
+
+Each dataset has its own time axis. Rows with the same timestamp stay together, so realized ratios can vary slightly. The splitter checks transaction IDs for Sparkov and IEEE-CIS. ULB has no transaction ID and retains its published rows, including duplicates with the same timestamp. These retrospective splits use the supplied labels. See the [KAN-33 leakage checklist](docs/Temporal-split-checklist.md) and [KAN-27 dataset analysis](docs/data-analysis.md#đặc-trưng-đề-xuất-cho-từng-dataset).
+
+| Shared column | Sparkov | ULB | IEEE-CIS | Role |
+| --- | --- | --- | --- | --- |
+| `time_seconds` | `trans_date_trans_time` | `Time` | `TransactionDT` | Split key and elapsed seconds from the first transaction in each dataset |
+| `amount` | `amt` | `Amount` | `TransactionAmt` | The shared model input, in each source's original units |
+| `is_fraud` | `is_fraud` | `Class` | `isFraud` | Binary target, with `1` for fraud |
+
+The shared CSVs support an amount-only comparison baseline. Use `SHARED_FEATURES` to select its inputs. The main experiments use the native features of each dataset and the same chronological windows. The files retain the original amount units, and the time axes have separate origins. The `V*` columns in ULB and IEEE-CIS represent different features.
+
+Full loaders preserve the source columns. Call one loader with `Path("data")` to work with that dataset's native features.
+
+| Dataset | Full reader |
+| --- | --- |
+| Sparkov | `src.preprocessing.sparkov.load_sparkov` returns the original train and test frames with card IDs as text. |
+| ULB | `src.preprocessing.ulb.load_ulb` returns every transaction and the original PCA columns. |
+| IEEE-CIS | `src.preprocessing.ieee_cis.load_ieee_cis` returns every labeled transaction and left-joins available identity data. |
+
+```python
+from pathlib import Path
+
+from src.preprocessing.training_data import LABEL_COLUMN, SHARED_FEATURES, load_training_splits
+
+splits = load_training_splits("ulb", Path("data"))
+X_train = splits["train"][list(SHARED_FEATURES)]
+y_train = splits["train"][LABEL_COLUMN]
+```
+
+Pass `schema="native"` to `load_training_splits` to get all source columns and the original label name in each split, plus `time_seconds`. Select the input columns for each experiment explicitly. For Sparkov behavioral features, carry earlier transactions across split boundaries and compute history strictly before the transaction being scored. Fit any preprocessing on train and reuse it for validation and test.
 
 ---
 

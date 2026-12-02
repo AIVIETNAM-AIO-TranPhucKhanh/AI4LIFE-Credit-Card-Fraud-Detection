@@ -1,11 +1,18 @@
 # Tải dataset ULB và lấy mẫu ngẫu nhiên.
 from pathlib import Path
+
 import pandas as pd
+
 from .dataset_files import download_files, require_files, stage_files
 
 ULB_DATASET = "mlg-ulb/creditcardfraud"
 ULB_FILE = "creditcard.csv"
 
+def load_ulb(data_dir: Path, *, columns: list[str] | None = None) -> pd.DataFrame:
+    # Đọc mọi giao dịch trong tệp CSV ULB gốc.
+    raw_dir = data_dir / "raw" / "ulb"
+    require_files(raw_dir, (ULB_FILE,))
+    return pd.read_csv(raw_dir / ULB_FILE, usecols=columns)
 
 # Kiểm tra cỡ mẫu và đếm số giao dịch gian lận.
 def _fraud_count(path: Path, sample_rows: int) -> int:
@@ -16,7 +23,6 @@ def _fraud_count(path: Path, sample_rows: int) -> int:
     if times.hasnans or not times.is_monotonic_increasing:
         raise ValueError("Invalid ULB sample time order")
     return int(sample["Class"].eq("1").sum())
-
 
 # Tải ULB, lấy mẫu ngẫu nhiên, rồi sắp theo số giây từ giao dịch đầu.
 def prepare_ulb(data_dir: Path, sample_rows: int, seed: int) -> tuple[Path, Path, int]:

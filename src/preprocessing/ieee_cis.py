@@ -1,3 +1,4 @@
+# Tải dataset ieee_cis và lấy mẫu ngẫu nhiên.
 import subprocess
 from pathlib import Path
 
@@ -16,6 +17,23 @@ TIME = "TransactionDT"
 LABEL = "isFraud"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+def load_ieee_cis_transactions(
+    data_dir: Path, *, columns: list[str] | None = None,
+) -> pd.DataFrame:
+    # Đọc bảng giao dịch IEEE-CIS có gắn nhãn gốc.
+    raw_dir = data_dir / "raw" / "ieee-cis"
+    require_files(raw_dir, (TRANSACTION_FILE,))
+    return pd.read_csv(raw_dir / TRANSACTION_FILE, usecols=columns, low_memory=False)
+
+def load_ieee_cis(data_dir: Path) -> pd.DataFrame:
+    # Đọc tất cả các giao dịch có gắn nhãn.
+    raw_dir = data_dir / "raw" / "ieee-cis"
+    require_files(raw_dir, (IDENTITY_FILE,))
+    transactions = load_ieee_cis_transactions(data_dir)
+    identity = pd.read_csv(raw_dir / IDENTITY_FILE, low_memory=False)
+    if transactions[TRANSACTION_ID].isna().any() or identity[TRANSACTION_ID].isna().any():
+        raise ValueError("Missing TransactionID in IEEE-CIS raw tables")
+    return transactions.merge(identity, how="left", on=TRANSACTION_ID, validate="one_to_one")
 
 # Dùng Kaggle CLI để tải bộ dữ liệu.
 def _download_archive(directory: Path) -> Path:
@@ -33,7 +51,6 @@ def _download_archive(directory: Path) -> Path:
     require_files(directory, (ARCHIVE_FILE,))
     return directory / ARCHIVE_FILE
 
-
 # Dùng CSV đã giải nén hoặc ZIP ở thư mục data. Chỉ tải khi thiếu cả hai.
 def _prepare_raw(raw_dir: Path, archive: Path) -> None:
     if raw_dir.exists():
@@ -47,7 +64,6 @@ def _prepare_raw(raw_dir: Path, archive: Path) -> None:
             downloaded = _download_archive(staged.parent)
             extract_files(downloaded, staged, RAW_FILES)
             downloaded.replace(archive)
-
 
 # Chọn dòng ngẫu nhiên rồi đọc theo khối để tránh nạp toàn bộ bảng rộng vào RAM.
 def _write_sample(raw_dir: Path, destination: Path, sample_rows: int, seed: int) -> None:
@@ -67,7 +83,6 @@ def _write_sample(raw_dir: Path, destination: Path, sample_rows: int, seed: int)
     sample = transactions.merge(identity, how="left", on=TRANSACTION_ID, validate="one_to_one")
     sample.to_csv(destination, index=False, lineterminator="\n")
 
-
 # Kiểm tra mẫu đã lưu và đếm giao dịch gian lận.
 def _fraud_count(sample_path: Path, sample_rows: int) -> int:
     sample = pd.read_csv(
@@ -79,7 +94,6 @@ def _fraud_count(sample_path: Path, sample_rows: int) -> int:
     if times.hasnans or not times.is_monotonic_increasing:
         raise ValueError("Invalid IEEE-CIS sample time order")
     return int(sample[LABEL].eq("1").sum())
-
 
 # Lưu dữ liệu gốc và mẫu trong các đường dẫn data được Git bỏ qua.
 def prepare_ieee_cis(
