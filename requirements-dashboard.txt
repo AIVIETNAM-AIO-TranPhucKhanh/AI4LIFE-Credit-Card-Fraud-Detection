@@ -1,0 +1,2 @@
+# Optional HTTP client UI. Run alongside the local API.
+streamlit==1.67.0

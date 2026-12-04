@@ -230,3 +230,7 @@ Pass `schema="native"` to `load_training_splits` to get all source columns and t
 Building intelligent AI solutions for a safer financial ecosystem.
 
 </div>
+
+## Core Engine v0.1
+
+For local model bundles, native transaction scoring, the HTTP API and the Streamlit dashboard, start with the [implementation and review handoff](docs/MVP-implementation-handoff.md). The handoff includes the full-source preparation and validation commands.
