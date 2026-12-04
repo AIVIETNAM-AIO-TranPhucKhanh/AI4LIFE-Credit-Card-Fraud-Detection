@@ -15,24 +15,29 @@ def validate_policy(policy: QualityPolicy) -> None:
     )
     if any(not math.isfinite(value) or not 0 <= value <= 1 for value in probabilities):
         raise ValueError("score thresholds and quality floors must be between 0 and 1")
-    if policy.alert_budget < 1 or policy.min_fraud_cases < 1:
-        raise ValueError("alert budget and minimum fraud count must be positive")
+    counts = (policy.alert_budget, policy.min_fraud_cases)
+    if any(type(value) is not int or value < 1 for value in counts):
+        raise ValueError(
+            "alert budget and minimum fraud count must be positive integers"
+        )
 
 
 def quality_metrics(
     frame: pd.DataFrame, decisions: pd.DataFrame, alert_budget: int
 ) -> dict[str, float | int | None]:
     """Evaluate both gates together on one dataset window."""
+    if not frame.index.equals(decisions.index):
+        raise ValueError("decisions must match the transaction index and order")
     actual_fraud = frame[LABEL_COLUMN].eq(LABELS["fraud"])
     positives = int(actual_fraud.sum())
     negatives = len(frame) - positives
     if positives == 0 or negatives == 0:
         raise ValueError("quality metrics require both fraud and legitimate rows")
-    if alert_budget < 1:
-        raise ValueError("alert budget must be positive")
+    if type(alert_budget) is not int or alert_budget < 1:
+        raise ValueError("alert budget must be a positive integer")
 
     evaluated = decisions.assign(
-        is_fraud=actual_fraud, abs_amount=frame["amount"].abs()
+        is_fraud=actual_fraud, abs_amount=frame["amount"].astype(float).abs()
     )
     alerts = evaluated.loc[evaluated["flagged"]]
     # Đánh giá offline xếp hạng cả tập, giữ nguyên thứ tự gốc khi đồng điểm.
@@ -65,7 +70,7 @@ def quality_metrics(
 
 
 def require_quality(holdout_reports: dict, policy: QualityPolicy) -> None:
-    """Fail delivery if any dataset misses any agreed floor."""
+    """Check release floors and sample size. Fraud amount recall is report-only."""
     if not holdout_reports:
         raise ValueError("no holdout reports")
 

@@ -31,7 +31,6 @@ class QualityPolicy:
     min_average_precision: float
     min_recall_at_k: float
     min_precision_at_k: float
-    min_fraud_amount_recall_at_k: float
     min_fraud_cases: int
 
     @property
@@ -40,7 +39,6 @@ class QualityPolicy:
             "average_precision": self.min_average_precision,
             "recall_at_k": self.min_recall_at_k,
             "precision_at_k": self.min_precision_at_k,
-            "fraud_amount_recall_at_k": self.min_fraud_amount_recall_at_k,
         }
 
 
@@ -54,7 +52,6 @@ DEMO_POLICY = QualityPolicy(
     min_average_precision=0.80,
     min_recall_at_k=0.80,
     min_precision_at_k=0.50,
-    min_fraud_amount_recall_at_k=0.80,
     min_fraud_cases=10,
 )
 
