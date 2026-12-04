@@ -1,27 +1,32 @@
 name: CI
+
 on:
   pull_request:
   push:
     branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install pytest ruff
-      - name: Lint
-        run: ruff check . --exit-zero
-      - name: Test
-        run: |
-          if [ -d tests ]; then
-            python -m pytest -q || [ $? -eq 5 ]   # 5 = chưa có test nào -> coi là đạt
-          else
-            echo "Chưa có thư mục tests/ - bỏ qua"
-          fi
+          cache: pip
+          cache-dependency-path: tests/requirements-ci.txt
+      - name: Install check dependencies
+        run: python -m pip install -r tests/requirements-ci.txt
+      - name: Lint Python
+        run: python -m ruff check config scripts src tests
+      - name: Test data and models
+        run: python -m pytest -q
+      - name: Exercise the delivery script on synthetic data
+        run: >
+          python -m scripts.release_model --demo
+          --output-dir "${{ runner.temp }}/demo-bundle"
+          --code-version "${{ github.sha }}"
