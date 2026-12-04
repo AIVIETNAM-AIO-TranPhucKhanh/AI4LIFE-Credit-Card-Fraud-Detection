@@ -13,7 +13,13 @@ from threading import RLock
 
 import joblib
 
-from src.features.native import RAW_FIELDS
+from src.features.native import (
+    RAW_FIELDS,
+    SPARKOV_COLD_PROFILE,
+    SPARKOV_HISTORY_PROFILE,
+)
+
+DEFAULT_REGISTRY = "artifacts/core-v0.1.1/registry"
 
 
 class ModelUnavailable(KeyError):
@@ -46,12 +52,15 @@ def _validate(meta, dataset, version):
     }
     if not isinstance(meta, dict) or not required.issubset(meta):
         raise BundleError("Incomplete bundle metadata")
+    profiles = {f"{dataset}-native-v1"}
+    if dataset == "sparkov":
+        profiles.update((SPARKOV_COLD_PROFILE, SPARKOV_HISTORY_PROFILE))
     if (
         dataset not in RAW_FIELDS
         or meta.get("dataset") != dataset
         or meta.get("model_version") != version
         or meta.get("schema_version") != "1"
-        or meta.get("feature_profile") != f"{dataset}-native-v1"
+        or meta.get("feature_profile") not in profiles
         or meta["raw_fields"] != RAW_FIELDS[dataset]
     ):
         raise BundleError("Incompatible dataset, version or raw feature contract")
@@ -125,8 +134,10 @@ class Registry:
             raise BundleError("Invalid dataset directory")
         return path
 
-    def _default(self, dataset):
-        pointer = self._directory(dataset) / "default.txt"
+    def _default(self, dataset, *, cold=False):
+        pointer = self._directory(dataset) / (
+            "default-cold.txt" if cold else "default.txt"
+        )
         if not pointer.exists():
             return None
         return _token(_regular(pointer).read_text().strip())
@@ -159,14 +170,17 @@ class Registry:
             self.set_default(dataset, version)
 
     def set_default(self, dataset, version):
-        self.load(dataset, version)
+        metadata, _ = self.load(dataset, version)
+        cold = metadata["feature_profile"] == SPARKOV_COLD_PROFILE
         directory = self._directory(dataset)
         with tempfile.NamedTemporaryFile(
             "w", dir=directory, prefix=".default-", delete=False
         ) as f:
             f.write(version + "\n")
         try:
-            os.replace(f.name, directory / "default.txt")
+            os.replace(
+                f.name, directory / ("default-cold.txt" if cold else "default.txt")
+            )
         finally:
             Path(f.name).unlink(missing_ok=True)
 
@@ -196,17 +210,19 @@ class Registry:
             directory = self._directory(dataset)
             if not directory.exists():
                 continue
-            default = self._default(dataset)
+            defaults = {self._default(dataset)}
+            if dataset == "sparkov":
+                defaults.add(self._default(dataset, cold=True))
             for child in sorted(directory.iterdir()):
                 if child.name.startswith(".") or not child.is_dir():
                     continue
                 _, meta = self._metadata(dataset, child.name)
-                entries.append({**meta, "is_default": default == child.name})
+                entries.append({**meta, "is_default": child.name in defaults})
         return entries
 
-    def load(self, dataset, version=None):
+    def load(self, dataset, version=None, *, cold=False):
         if version is None:
-            version = self._default(dataset)
+            version = self._default(dataset, cold=cold)
             if version is None:
                 raise ModelUnavailable(f"No default for {dataset}")
         with self._lock:

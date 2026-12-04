@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from src.models.registry import DEFAULT_REGISTRY
 from src.training.core import (
     AMOUNT_FIELDS,
     CANDIDATES,
@@ -22,9 +23,14 @@ def main():
     parser.add_argument(
         "--models", "--model", nargs="+", choices=CANDIDATES, default=DEFAULT_CANDIDATES
     )
-    parser.add_argument("--registry", type=Path, default=Path("artifacts/registry"))
-    parser.add_argument("--reports", type=Path, default=Path("experiments"))
+    parser.add_argument("--registry", type=Path, default=Path(DEFAULT_REGISTRY))
+    parser.add_argument("--reports", type=Path, default=Path("experiments/core-v0.1.1"))
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument(
+        "--cold",
+        action="store_true",
+        help="Fit Sparkov using transaction-only predictors",
+    )
     args = parser.parse_args()
     result = train(
         args.dataset,
@@ -34,6 +40,7 @@ def main():
         args.reports,
         args.models,
         args.config,
+        cold=args.cold,
     )
     print(
         f"Selected {result['winner']}; comparison: "

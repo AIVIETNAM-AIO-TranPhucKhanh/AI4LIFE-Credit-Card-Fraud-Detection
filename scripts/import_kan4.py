@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from src.features.native import RAW_FIELDS, FeatureSession
-from src.models.registry import Registry
+from src.models.registry import DEFAULT_REGISTRY, Registry
 from src.models.scoring import risk_scores
 from src.training.core import SCORE_SEMANTICS, environment
 
@@ -158,7 +158,7 @@ def main():
     parser.add_argument(
         "--source", type=Path, required=True, help="Local frozen KAN-4 checkout"
     )
-    parser.add_argument("--registry", type=Path, default=Path("artifacts/registry"))
+    parser.add_argument("--registry", type=Path, default=Path(DEFAULT_REGISTRY))
     args = parser.parse_args()
     print("\n".join(import_frozen(args.source, args.registry)))
 

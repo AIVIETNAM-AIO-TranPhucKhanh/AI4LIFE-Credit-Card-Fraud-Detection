@@ -7,7 +7,15 @@ from itertools import islice
 import numpy as np
 import pandas as pd
 
-from src.features.native import RAW_FIELDS, FeatureSession, transaction_ids
+from src.features.native import (
+    RAW_FIELDS,
+    SPARKOV_COLD_PROFILE,
+    SPARKOV_HISTORY_PROFILE,
+    FeatureSession,
+    _sparkov_dates,
+    _tokens,
+    transaction_ids,
+)
 from src.models.registry import BundleError
 from src.models.scoring import risk_scores
 
@@ -23,9 +31,26 @@ class ScoringSession:
         self.dataset = dataset
         self.metadata = metadata
         self.model = model
-        self.features = FeatureSession(dataset)
+        self.features = FeatureSession(
+            dataset, sparkov_history=metadata["feature_profile"] != SPARKOV_COLD_PROFILE
+        )
         if metadata["dataset"] != dataset:
             raise BundleError("Dataset and model bundle disagree.")
+
+    def seed_sparkov(self, history, target):
+        """Seed the prior events of one target card in a request-owned session."""
+        try:
+            card = _tokens(target["cc_num"], allow_int=True).iat[0]
+            if not _tokens(history["cc_num"], allow_int=True).eq(card).all():
+                raise ValueError("Different card")
+            before = _sparkov_dates(history["trans_date_trans_time"])
+            if before.max() >= _sparkov_dates(target["trans_date_trans_time"]).iat[0]:
+                raise ValueError("History is not strictly earlier")
+            self.features.transform(history)
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise InputError(
+                "History must contain valid, distinct, ordered events of the target card strictly before the transaction."
+            ) from exc
 
     def score(self, frame):
         if frame.empty:
@@ -67,6 +92,18 @@ class ScoringSession:
                 }
             )
         return rows
+
+
+def scoring_session(registry, dataset, version=None, *, history=False):
+    cold = dataset == "sparkov" and not history
+    metadata, estimator = registry.load(dataset, version, cold=cold)
+    if dataset == "sparkov":
+        expected = SPARKOV_HISTORY_PROFILE if history else SPARKOV_COLD_PROFILE
+        if metadata["feature_profile"] != expected:
+            raise InputError(
+                "Sparkov bundle does not match request history mode. Select a v0.1.1 model for this mode."
+            )
+    return ScoringSession(dataset, metadata, estimator)
 
 
 def csv_chunks(stream, chunk_size):

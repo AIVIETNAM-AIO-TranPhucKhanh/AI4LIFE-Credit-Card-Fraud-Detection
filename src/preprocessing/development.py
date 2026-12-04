@@ -2,6 +2,8 @@
 
 import csv
 import hashlib
+import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -15,13 +17,14 @@ from src.features.native import (
     _sparkov_dates,
 )
 from src.preprocessing.ieee_development import load as _ieee
+from src.preprocessing.source_identity import DEVELOPMENT_SHA256
 from src.preprocessing.sparkov import LABEL_COLUMN, TEST_FILE, TIMESTAMP_COLUMN
-from src.preprocessing.training_data import SPARKOV_VALIDATION_MONTHS
+from src.preprocessing.training_data import SPARKOV_VALIDATION_MONTHS, ulb_cuts
 
 
-def _check_header(path, dataset, label):
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        header = next(csv.reader(stream), [])
+def _check_header(stream, dataset, label):
+    header = next(csv.reader([stream.readline().decode("utf-8-sig")]), [])
+    stream.seek(0)
     required = {*RAW_FIELDS[dataset], label}
     allowed = required | set(OPTIONAL_FIELDS[dataset])
     if (
@@ -33,10 +36,11 @@ def _check_header(path, dataset, label):
     return header
 
 
-def _predictor_hash(frame):
-    # KAN-4 src/fraud_data.py, predictor_hash and remove_seen. Time is metadata.
-    values = frame[ULB_PREDICTORS].astype("float64")
-    return pd.util.hash_pandas_object(values.mask(values.eq(0), 0.0), index=False)
+def ulb_overlap(train, valid):
+    """Compare the exact fitted predictor vectors; Time and label are excluded."""
+    left = pd.MultiIndex.from_frame(train[ULB_PREDICTORS].astype("float64")).unique()
+    right = pd.MultiIndex.from_frame(valid[ULB_PREDICTORS].astype("float64"))
+    return right.isin(left)
 
 
 def _ulb(path):
@@ -46,13 +50,8 @@ def _ulb(path):
     times = _number(pd.read_csv(path, usecols=["Time"])["Time"])
     if not len(times) or np.any(times < 0) or np.any(times[1:] < times[:-1]):
         raise ValueError("ULB needs a nonempty source CSV in chronological order")
-    # Keep ties together, following the frozen KAN-4 cuts (floor → group start).
-    cuts = [
-        int(np.searchsorted(times, times[int(len(times) * q)])) for q in (0.60, 0.80)
-    ]
-    a, b = cuts
-    if not 0 < a < b < len(times):
-        raise ValueError("ULB needs distinct, nonempty chronological windows")
+    a, b = ulb_cuts(times)
+    path.seek(0)
     data = pd.read_csv(
         path,
         nrows=b,
@@ -65,19 +64,17 @@ def _ulb(path):
     if data["transaction_id"].isna().any() or data["transaction_id"].duplicated().any():
         raise ValueError("Invalid ULB source transaction IDs")
     train, stream = data.iloc[:a], data.iloc[a:]
-    valid = stream.loc[~_predictor_hash(stream).isin(_predictor_hash(train))]
     meta = {
-        "protocol": "KAN-4 chronological 60/20/20 clock-group starts plus train-predictor quarantine",
+        "protocol": "KAN-4 chronological 60/20/20 clock-group starts with declared validation overlap policy",
         "validation_start_time": float(times[a]),
         "holdout_start_time": float(times[b]),
+        "validation_as_of": float(times[b]),
         "source_rows": len(times),
         "validation_before_quarantine": len(stream),
-        "quarantined_rows": len(stream) - len(valid),
         "holdout_rows_by_clock_only": len(times) - b,
         "holdout": "labels not read; historical KAN-4 EDA and holdout evaluation previously performed",
-        "duplicates": "retain within-window predictor repeats; exclude validation predictors previously in train",
     }
-    return train, valid, "Class", meta
+    return train, stream, "Class", meta
 
 
 def _sparkov(path):
@@ -118,27 +115,70 @@ def _sparkov(path):
             "source_rows": len(data),
             "validation_start_time": dates.iloc[cut].isoformat(),
             "validation_cutoff": boundary.isoformat(),
-            "holdout": "official fraudTest.csv never loaded",
+            "validation_as_of": dates.iloc[-1].isoformat(),
+            "holdout": "only the verified official development source was parsed",
             "duplicates": "reject repeated trans_num across development; retain distinct simultaneous events",
         },
     )
 
 
-def load_development(dataset, path: Path):
-    """Return train/validation feature inputs, binary labels, and source/split provenance."""
+@contextmanager
+def verified_development_source(dataset, path):
+    """Verify before parsing and keep the same descriptor throughout the read."""
     path = Path(path)
-    if dataset not in RAW_FIELDS:
+    if dataset not in DEVELOPMENT_SHA256:
         raise ValueError("Unsupported dataset")
     if dataset == "sparkov" and path.name.casefold() == TEST_FILE.casefold():
         raise ValueError("The official Sparkov test file is reserved for holdout")
-    initial = path.stat()
     with path.open("rb") as handle:
+        initial = os.fstat(handle.fileno())
         fingerprint = hashlib.file_digest(handle, "sha256").hexdigest()
-    train, valid, label, manifest = {
-        "ulb": _ulb,
-        "sparkov": _sparkov,
-        "ieee-cis": _ieee,
-    }[dataset](path)
+        source_id = DEVELOPMENT_SHA256[dataset].get(fingerprint)
+        if source_id is None:
+            raise ValueError(
+                f"Unapproved {dataset} development source SHA-256: {fingerprint}"
+            )
+        handle.seek(0)
+        yield (
+            handle,
+            {
+                "source_id": source_id,
+                "source_sha256": fingerprint,
+                "source_bytes": initial.st_size,
+                "source_file": path.name,
+            },
+        )
+        final = os.fstat(handle.fileno())
+        if (initial.st_size, initial.st_mtime_ns, initial.st_ctime_ns) != (
+            final.st_size,
+            final.st_mtime_ns,
+            final.st_ctime_ns,
+        ):
+            raise ValueError("Source file changed during loading")
+
+
+def load_development(dataset, path: Path, *, ulb_cohort="quarantine"):
+    """Return verified development rows, labels and cohort provenance."""
+    if ulb_cohort not in ("quarantine", "full"):
+        raise ValueError("Invalid ULB validation cohort")
+    with verified_development_source(dataset, path) as (handle, source):
+        train, valid, label, manifest = {
+            "ulb": _ulb,
+            "sparkov": _sparkov,
+            "ieee-cis": _ieee,
+        }[dataset](handle)
+    if dataset == "ulb":
+        overlap = ulb_overlap(train, valid)
+        labels = _number(valid[label])
+        manifest.update(
+            validation_cohort=ulb_cohort,
+            matched_train_predictors=int(overlap.sum()),
+            matched_train_predictors_fraud=int((labels[overlap] == 1).sum()),
+            quarantined_rows=int(overlap.sum()) if ulb_cohort == "quarantine" else 0,
+            duplicates="retain within-window repeats; compare exact train predictor matches as a sensitivity",
+        )
+        if ulb_cohort == "quarantine":
+            valid = valid.loc[~overlap]
     if train.empty or valid.empty:
         raise ValueError("Empty development split after applying the cohort policy")
     train = train.reset_index(drop=True)
@@ -149,18 +189,10 @@ def load_development(dataset, path: Path):
         if not np.isin(values, [0.0, 1.0]).all():
             raise ValueError("Non-binary development labels")
         ys.append(values.astype("int8"))
-    final = path.stat()
-    if (initial.st_size, initial.st_mtime_ns, initial.st_ino) != (
-        final.st_size,
-        final.st_mtime_ns,
-        final.st_ino,
-    ):
-        raise ValueError("Source file changed during loading")
     manifest.update(
+        **source,
         dataset=dataset,
-        source_sha256=fingerprint,
-        source_bytes=initial.st_size,
-        source_file=path.name,
+        label_availability="retrospective final labels; confirmation timestamps unavailable",
         train_rows=len(train),
         validation_rows=len(valid),
         train_fraud=int(ys[0].sum()),

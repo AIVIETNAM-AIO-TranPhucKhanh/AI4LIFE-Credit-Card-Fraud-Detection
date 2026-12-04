@@ -1,5 +1,6 @@
 """Offline metrics and validation threshold policy for a single native profile."""
 
+from decimal import Decimal
 from numbers import Integral, Real
 
 import numpy as np
@@ -25,12 +26,16 @@ def _fraction(value):
     return float(value)
 
 
+def _budget_count(size, fraction):
+    return int(Decimal(str(fraction)) * size)
+
+
 def select_threshold(scores, budget=0.005):
     """Largest attainable alert count within floor(n * budget), using score >= t."""
     values = _numbers(scores, "scores")
     if not len(values) or np.any((values < 0) | (values > 1)):
         raise ValueError("validation scores must be nonempty and in [0, 1]")
-    k = int(len(values) * _fraction(budget))
+    k = _budget_count(len(values), _fraction(budget))
     if k == len(values):
         return float(values.min())
     # The best rejected score is the first score below the allowed top K.
@@ -111,7 +116,7 @@ def evaluate(y, scores, amounts, ids, threshold):
     for fraction in BUDGETS:
         # Strict inequality excludes the full tie group at the first disallowed FP.
         recalls[str(fraction)] = (
-            float(np.mean(values[labels] > neg_scores[int(neg * fraction)]))
+            float(np.mean(values[labels] > neg_scores[_budget_count(neg, fraction)]))
             if pos and neg
             else None
         )
@@ -135,5 +140,5 @@ def evaluate(y, scores, amounts, ids, threshold):
         "precision": _ratio(tp, tp + fp),
         "recall": _ratio(tp, pos),
         "f1": _ratio(2 * tp, 2 * tp + fp + fn),
-        "budgets": {str(f): _at_k(labels, money, order, int(f * n)) for f in BUDGETS},
+        "budgets": {str(f): _at_k(labels, money, order, _budget_count(n, f)) for f in BUDGETS},
     }

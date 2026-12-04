@@ -14,7 +14,7 @@ from src.preprocessing.development import load_development
 from src.training.core import DEFAULT_CONFIG, make_model, train
 
 
-def test_fit_compare_repeat_and_reload(tmp_path):
+def test_fit_compare_repeat_and_reload(tmp_path, admit_development_fixture):
     rng = np.random.default_rng(154)
     n = 1200
     raw = pd.DataFrame(rng.normal(size=(n, 30)), columns=RAW_FIELDS["ulb"])
@@ -25,6 +25,7 @@ def test_fit_compare_repeat_and_reload(tmp_path):
     raw.loc[int(n * 0.8) :, "Class"] = "sealed"
     path = tmp_path / "creditcard.csv"
     raw.to_csv(path, index=False)
+    admit_development_fixture("ulb", path)
     config_file = tmp_path / "config.json"
     config = json.loads(DEFAULT_CONFIG.read_text())
     config["catboost"]["iterations"] = 10

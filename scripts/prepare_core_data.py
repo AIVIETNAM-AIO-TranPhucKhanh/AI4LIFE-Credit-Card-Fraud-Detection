@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from src.preprocessing.dataset_files import extract_files, stage_files
+from src.preprocessing.source_identity import DEVELOPMENT_SHA256
 from src.preprocessing.sparkov import SPARKOV_DATASET, TRAIN_FILE
 from src.preprocessing.ulb import ULB_DATASET, ULB_FILE
 
@@ -17,13 +18,13 @@ PUBLIC_SOURCES = {
         SPARKOV_DATASET,
         1,
         TRAIN_FILE,
-        "fd7139200dbfcbed0b6742bbe05a4f1abce532c4fef20918228a651647a3e75d",
+        next(iter(DEVELOPMENT_SHA256["sparkov"])),
     ),
     "ulb": (
         ULB_DATASET,
         3,
         ULB_FILE,
-        "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89",
+        next(iter(DEVELOPMENT_SHA256["ulb"])),
     ),
 }
 
@@ -47,6 +48,7 @@ def prepare(dataset, root, local_file=None):
         with stage_files(directory, (filename,)) as staged:
             csv_path = staged / filename
             if local_file is not None:
+                verify(local_file, digest)
                 shutil.copyfile(local_file, csv_path)
             else:
                 url = f"https://api.kaggle.com/v1/datasets/download/{slug}/{filename}?datasetVersionNumber={version}"

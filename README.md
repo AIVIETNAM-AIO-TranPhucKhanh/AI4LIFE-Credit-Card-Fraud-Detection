@@ -76,7 +76,7 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── evaluation/                 # Metrics (AP, Recall@K, FPR), threshold selection, error analysis
 │   └── pipeline/                   # End-to-end flow: raw transaction -> fraud risk score
 │
-├── dashboard/                      # Monitoring UI built with Gradio; calls the pipeline / API
+├── dashboard/                      # Monitoring UI built with Streamlit; calls the HTTP API
 ├── scripts/                        # Runnable entry points (download data, train, evaluate); thin wrappers over src/
 ├── tests/                          # Pytest unit and integration tests for src/; run by CI on every PR
 │
@@ -197,7 +197,7 @@ Each dataset has its own time axis. Rows with the same timestamp stay together, 
 | `amount` | `amt` | `Amount` | `TransactionAmt` | The shared model input, in each source's original units |
 | `is_fraud` | `is_fraud` | `Class` | `isFraud` | Binary target, with `1` for fraud |
 
-The shared CSVs support an amount-only comparison baseline. Use `SHARED_FEATURES` to select its inputs. The main experiments use the native features of each dataset and the same chronological windows. The files retain the original amount units, and the time axes have separate origins. The `V*` columns in ULB and IEEE-CIS represent different features.
+The shared CSVs support an amount-only comparison baseline. Use `SHARED_FEATURES` to select its inputs. ULB native and shared use the same chronological boundaries. Shared exports retain all validation rows. Core Engine ULB uses predictor-overlap quarantine for its primary validation and reports the full validation stream separately. The files retain the original amount units, and the time axes have separate origins. The `V*` columns in ULB and IEEE-CIS represent different features.
 
 Full loaders preserve the source columns. Call one loader with `Path("data")` to work with that dataset's native features.
 
@@ -231,6 +231,10 @@ Building intelligent AI solutions for a safer financial ecosystem.
 
 </div>
 
-## Core Engine v0.1
+## Core Engine v0.1.1
+
+Start with the [v0.1.1 remediation handoff](docs/Core-v0.1.1.md) for validated Sparkov history modes, source admission, thresholds and reproducibility.
+
+## Historical Core Engine v0.1
 
 For local model bundles, native transaction scoring, the HTTP API and the Streamlit dashboard, start with the [implementation and review handoff](docs/MVP-implementation-handoff.md). The handoff includes the full-source preparation and validation commands.

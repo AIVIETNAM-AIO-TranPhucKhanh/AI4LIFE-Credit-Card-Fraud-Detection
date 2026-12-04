@@ -7,14 +7,19 @@ import os
 import tempfile
 from pathlib import Path
 
-from src.models.registry import BundleError, ModelUnavailable, Registry
+from src.models.registry import (
+    DEFAULT_REGISTRY,
+    BundleError,
+    ModelUnavailable,
+    Registry,
+)
 from src.pipeline.inference import (
     InputError,
-    ScoringSession,
     csv_chunks,
     parse_json,
     record_frame,
     replay_clock,
+    scoring_session,
 )
 
 
@@ -60,7 +65,7 @@ def main(argv=None):
     parser.add_argument(
         "--registry",
         type=Path,
-        default=os.getenv("AI4LIFE_REGISTRY", "artifacts/registry"),
+        default=os.getenv("AI4LIFE_REGISTRY", DEFAULT_REGISTRY),
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("models", help="List available local bundles.")
@@ -77,7 +82,11 @@ def main(argv=None):
             required=True,
             help="Unlabelled JSON object (single) or CSV.",
         )
-        if name != "single":
+        if name == "single":
+            command.add_argument(
+                "--history", type=Path, help="Earlier Sparkov events as a JSON array"
+            )
+        else:
             command.add_argument("--output", type=Path, required=True)
             command.add_argument("--chunk-size", type=int, default=4096)
     args = parser.parse_args(argv)
@@ -86,12 +95,23 @@ def main(argv=None):
         if args.command == "models":
             result = registry.list_models()
         else:
-            metadata, estimator = registry.load(args.dataset, args.version)
-            session = ScoringSession(args.dataset, metadata, estimator)
+            history_path = getattr(args, "history", None)
+            wants_history = args.command == "replay" or history_path is not None
+            if history_path is not None and args.dataset != "sparkov":
+                raise InputError("Explicit history is supported only for Sparkov.")
+            session = scoring_session(
+                registry, args.dataset, args.version, history=wants_history
+            )
             if args.command == "single":
-                result = session.score(
-                    record_frame([parse_json(args.input.read_bytes())])
-                )[0]
+                target = record_frame(
+                    [parse_json(args.input.read_bytes())], args.dataset
+                )
+                if history_path is not None:
+                    history = parse_json(history_path.read_bytes())
+                    if not isinstance(history, list) or not history:
+                        raise InputError("Provide a nonempty JSON history array.")
+                    session.seed_sparkov(record_frame(history, args.dataset), target)
+                result = session.score(target)[0]
             else:
                 count = predict_csv(
                     session,

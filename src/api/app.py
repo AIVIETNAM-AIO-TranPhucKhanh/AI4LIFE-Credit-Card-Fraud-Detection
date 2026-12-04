@@ -1,4 +1,4 @@
-"""Loopback scoring API. Each request starts with an empty transaction history."""
+"""Loopback scoring API. State is scoped to a single request."""
 
 import io
 import os
@@ -11,14 +11,19 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from src.models.registry import BundleError, ModelUnavailable, Registry
+from src.models.registry import (
+    DEFAULT_REGISTRY,
+    BundleError,
+    ModelUnavailable,
+    Registry,
+)
 from src.pipeline.inference import (
     InputError,
-    ScoringSession,
     csv_chunks,
     parse_json,
     record_frame,
     replay_clock,
+    scoring_session,
 )
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -35,6 +40,9 @@ class Selection(BaseModel):
 
 class SingleRequest(Selection):
     transaction: Transaction
+    history: Annotated[list[Transaction], Field(max_length=MAX_ROWS - 1)] = Field(
+        default_factory=list
+    )
 
 
 class BatchRequest(Selection):
@@ -65,6 +73,7 @@ class AvailableModel(BaseModel):
     score_semantics: str
     validation_ap: float | None = None
     validation_roc_auc: float | None = None
+    validation: dict | None = None
 
 
 async def bounded_body(request, media_type):
@@ -102,11 +111,11 @@ def create_app(registry=None):
     registry = (
         registry
         if registry is not None
-        else Registry(Path(os.getenv("AI4LIFE_REGISTRY", "artifacts/registry")))
+        else Registry(Path(os.getenv("AI4LIFE_REGISTRY", DEFAULT_REGISTRY)))
     )
     app = FastAPI(
         title="AI4LIFE Core Engine",
-        version="0.1",
+        version="0.1.1",
         docs_url=None,
         redoc_url=None,
         telemetry={
@@ -140,9 +149,15 @@ def create_app(registry=None):
             {"detail": "Model bundle failed validation."}, status_code=503
         )
 
-    def score(dataset, version, frame):
-        metadata, estimator = registry.load(dataset, version)
-        return ScoringSession(dataset, metadata, estimator).score(frame)
+    def score(dataset, version, frame, *, replay=False, history=None):
+        if history and dataset != "sparkov":
+            raise InputError("Explicit history is supported only for Sparkov.")
+        session = scoring_session(
+            registry, dataset, version, history=replay or bool(history)
+        )
+        if history:
+            session.seed_sparkov(record_frame(history, dataset), frame)
+        return session.score(frame)
 
     @app.get("/health")
     def health():
@@ -155,6 +170,27 @@ def create_app(registry=None):
                 **m,
                 "validation_ap": m["evaluation"].get("average_precision"),
                 "validation_roc_auc": m["evaluation"].get("roc_auc"),
+                "validation": {
+                    key: m["evaluation"][key]
+                    for key in (
+                        "context",
+                        "cohort",
+                        "rows",
+                        "fraud_cases",
+                        "budgets",
+                        "n_alerts",
+                        "alert_rate",
+                        "precision",
+                        "recall",
+                        "fpr",
+                        "tp",
+                        "fp",
+                        "operating_budget",
+                    )
+                    if key in m["evaluation"]
+                }
+                if "budgets" in m["evaluation"]
+                else None,
             }
             for m in registry.list_models()
         ]
@@ -165,7 +201,11 @@ def create_app(registry=None):
     async def single(request: Request):
         body = await json_body(request, SingleRequest)
         rows = await run_in_threadpool(
-            score, body.dataset, body.version, record_frame([body.transaction])
+            score,
+            body.dataset,
+            body.version,
+            record_frame([body.transaction], body.dataset),
+            history=body.history,
         )
         return rows[0]
 
@@ -210,7 +250,7 @@ def create_app(registry=None):
                 raise HTTPException(413, "Maximum batch size is 1000 transactions.")
             if replay:
                 replay_clock(dataset, frame)
-            return score(dataset, version, frame)
+            return score(dataset, version, frame, replay=replay)
 
         return await run_in_threadpool(run)
 

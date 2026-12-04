@@ -85,3 +85,9 @@ def test_same_budget_for_all_rankings():
     for scores in (np.arange(200) / 200, np.zeros(200)):
         rep = evaluate(y, scores, np.ones(200), list(map(str, range(200))), 0.5)
         assert [x["k"] for x in rep["budgets"].values()] == [1, 2]
+
+
+def test_decimal_operating_budget_does_not_lose_a_slot():
+    scores = np.arange(100) / 100
+    for budget, expected in ((0.29, 29), (0.58, 58)):
+        assert (scores >= select_threshold(scores, budget)).sum() == expected

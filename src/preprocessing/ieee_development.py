@@ -2,7 +2,7 @@
 
 import csv
 from contextlib import contextmanager
-from zipfile import ZipFile
+from zipfile import ZipFile, is_zipfile
 
 import numpy as np
 import pandas as pd
@@ -12,13 +12,18 @@ from src.preprocessing.training_data import TIME_COLUMN, _fraction_cuts
 
 
 @contextmanager
-def training_table(path):
-    if path.suffix.lower() == ".zip":
-        with ZipFile(path) as archive, archive.open("train_transaction.csv") as handle:
+def training_table(stream):
+    stream.seek(0)
+    zipped = is_zipfile(stream)
+    stream.seek(0)
+    if zipped:
+        with (
+            ZipFile(stream) as archive,
+            archive.open("train_transaction.csv") as handle,
+        ):
             yield handle
     else:
-        with path.open("rb") as handle:
-            yield handle
+        yield stream
 
 
 def load(path):
@@ -47,6 +52,8 @@ def load(path):
             handle,
             usecols=[*ieee.RAW, "isFraud"],
             nrows=stop,
+            keep_default_na=False,
+            low_memory=False,
             dtype=dict.fromkeys([ieee.KEY, *ieee.CATEGORICAL], "string"),
         )
     if (
@@ -63,6 +70,7 @@ def load(path):
             "source_rows": len(times),
             "validation_start_time": int(times[start]),
             "holdout_start_time": int(times[stop]),
+            "validation_as_of": int(times[stop]),
             "holdout_rows_by_clock_only": len(times) - stop,
             "holdout": "reserved suffix labels excluded; previous local pilots evaluated their historical holdout",
             "duplicates": "source transaction IDs must be unique",

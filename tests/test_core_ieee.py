@@ -16,12 +16,13 @@ def frame(n=100):
     return tx
 
 
-def test_ieee_split_and_holdout_label_exclusion(tmp_path):
+def test_ieee_split_and_holdout_label_exclusion(tmp_path, admit_development_fixture):
     raw = frame()
     raw["isFraud"] = ["1" if i % 10 == 0 else "0" for i in range(100)]
     raw.loc[86:, "isFraud"] = "never parse"
     path = tmp_path / "train_transaction.csv"
     raw.to_csv(path, index=False)
+    admit_development_fixture("ieee-cis", path)
     train, valid, _, _, manifest = load_development("ieee-cis", path)
     assert (
         train.TransactionDT.max()
@@ -37,7 +38,7 @@ def test_ieee_split_and_holdout_label_exclusion(tmp_path):
     profile = FeatureSession("ieee-cis").transform(valid)
     assert not {ieee.KEY, ieee.CLOCK, "isFraud"} & set(profile)
     assert profile["C1_missing"].eq(1).all()
-    valid.loc[0, "C1"] = 0
+    valid.loc[0, "C1"] = "0" if pd.api.types.is_string_dtype(valid["C1"]) else 0
     valid.loc[0, "ProductCD"] = "novel"
     feat = FeatureSession("ieee-cis").transform(valid)
     assert feat.loc[0, "C1_missing"] == 0
@@ -69,3 +70,20 @@ def test_missing_nullable_key_in_one_json_record():
     del records[1]["C1"]
     with pytest.raises(InputError):
         record_frame(records, "ieee-cis")
+
+
+def test_ieee_literal_na_matches_inference_csv(tmp_path, admit_development_fixture):
+    raw = frame()
+    raw["isFraud"] = 0
+    raw.loc[72, "card4"] = "NA"
+    path = tmp_path / "train_transaction.csv"
+    raw.to_csv(path, index=False)
+    admit_development_fixture("ieee-cis", path)
+    _, valid, *_rest = load_development("ieee-cis", path)
+    fitting = FeatureSession("ieee-cis").transform(valid).loc[2, "card4"]
+    serving = (
+        FeatureSession("ieee-cis")
+        .transform(raw.drop(columns="isFraud").iloc[[72]])
+        .iloc[0]["card4"]
+    )
+    assert fitting == serving == "v:NA"

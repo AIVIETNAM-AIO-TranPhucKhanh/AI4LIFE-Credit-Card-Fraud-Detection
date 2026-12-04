@@ -48,6 +48,12 @@ OPTIONAL_FIELDS = {
 }
 CATEGORICAL = {"ieee-cis": ieee_native.CATEGORICAL, "ulb": [], "sparkov": ["category"]}
 WINDOWS = (3600, 86400, 604800)
+SPARKOV_COLD_PROFILE = "sparkov-cold-v1"
+SPARKOV_HISTORY_PROFILE = "sparkov-history-v2"
+# Every finite binary64 value is an integer multiple of 2**-1074.
+_FLOAT_UNITS = 1 << 1074
+
+
 # Tree estimators may cast their inputs to float32. Bound observed inputs and
 # derived sums/ratios so even their elementwise squares are representable.
 FEATURE_LIMIT = float(np.sqrt(np.finfo("float32").max))
@@ -65,6 +71,11 @@ HISTORY_NAMES = [
     "prior_merchant_count",
     "new_merchant",
 ]
+
+
+def _amount_units(amount):
+    numerator, denominator = amount.as_integer_ratio()
+    return numerator << (_FLOAT_UNITS.bit_length() - denominator.bit_length())
 
 
 def _check_schema(dataset, frame):
@@ -186,9 +197,9 @@ class _History:
     """All state here represents transactions strictly before the session watermark."""
 
     windows: list = field(default_factory=lambda: [deque() for _ in WINDOWS])
-    sums: list = field(default_factory=lambda: [0.0] * len(WINDOWS))
+    sums: list = field(default_factory=lambda: [0] * len(WINDOWS))
     count: int = 0
-    total: float = 0.0
+    total: int = 0
     previous: int = 0
     merchants: Counter = field(default_factory=Counter)
 
@@ -208,15 +219,23 @@ class _History:
             while queue and queue[0][0] < timestamp - width:
                 self.sums[i] -= queue.popleft()[1]
             if not queue:
-                self.sums[i] = 0.0
-            row.extend((len(queue), min(FEATURE_LIMIT, max(self.sums[i], 0.0))))
-        mean = self.total / self.count if self.count else -1.0
+                self.sums[i] = 0
+            row.extend((len(queue), min(FEATURE_LIMIT, self.sums[i] / _FLOAT_UNITS)))
+        mean = self.total / (_FLOAT_UNITS * self.count) if self.count else -1.0
+        ratio = -1.0
+        if self.total:
+            numerator = amount * self.count
+            ratio = (
+                FEATURE_LIMIT
+                if numerator >= self.total * int(FEATURE_LIMIT)
+                else numerator / self.total
+            )
         frequency = self.merchants[merchant]
         row.extend(
             (
                 self.count,
                 mean,
-                min(amount / mean, FEATURE_LIMIT) if mean > 0 else -1.0,
+                ratio,
                 timestamp - self.previous if self.count else -1.0,
                 frequency,
                 int(frequency == 0),
@@ -228,10 +247,11 @@ class _History:
 class FeatureSession:
     """Use a new instance for an independent stream. A complete invalid input fails before mutation."""
 
-    def __init__(self, dataset):
+    def __init__(self, dataset, *, sparkov_history=True):
         if dataset not in RAW_FIELDS:
             raise ValueError("Unsupported dataset")
         self.dataset = dataset
+        self.sparkov_history = sparkov_history
         self._seen = set()
         self._cards = {}
         self._pending = []
@@ -257,10 +277,6 @@ class FeatureSession:
     def _sparkov_features(self, frame):
         dates = _sparkov_dates(frame["trans_date_trans_time"])
         ticks = dates.to_numpy(dtype="datetime64[s]").astype("int64")
-        if (ticks[1:] < ticks[:-1]).any() or (
-            self._watermark is not None and ticks[0] < self._watermark
-        ):
-            raise ValueError("Sparkov stream must be in nondecreasing event-time order")
         amounts = _number(frame["amt"])
         if (amounts < 0).any() or (amounts > FEATURE_LIMIT).any():
             raise ValueError(
@@ -270,19 +286,6 @@ class FeatureSession:
         merchants = _tokens(frame["merchant"]).tolist()
         categories = _tokens(frame["category"])
         hours = dates.dt.hour.to_numpy()
-        history_values = np.empty((len(frame), len(HISTORY_NAMES)))
-        for i, (tick, card, amount, merchant) in enumerate(
-            zip(ticks.tolist(), cards, amounts.tolist(), merchants, strict=True)
-        ):
-            if tick != self._watermark:
-                for account, past_amount, destination in self._pending:
-                    self._cards[account].add(self._watermark, past_amount, destination)
-                self._pending.clear()
-                self._watermark = tick
-            if card not in self._cards:
-                self._cards[card] = _History()
-            history_values[i] = self._cards[card].features(tick, amount, merchant)
-            self._pending.append((card, amount, merchant))
         contemporary = pd.DataFrame(
             {
                 "amt": amounts,
@@ -295,5 +298,25 @@ class FeatureSession:
             },
             index=frame.index,
         )
+        if not self.sparkov_history:
+            return contemporary
+        if (ticks[1:] < ticks[:-1]).any() or (
+            self._watermark is not None and ticks[0] < self._watermark
+        ):
+            raise ValueError("Sparkov stream must be in nondecreasing event-time order")
+        history_values = np.empty((len(frame), len(HISTORY_NAMES)))
+        for i, (tick, card, amount, merchant) in enumerate(
+            zip(ticks.tolist(), cards, amounts.tolist(), merchants, strict=True)
+        ):
+            amount = _amount_units(amount)
+            if tick != self._watermark:
+                for account, past_amount, destination in self._pending:
+                    self._cards[account].add(self._watermark, past_amount, destination)
+                self._pending.clear()
+                self._watermark = tick
+            if card not in self._cards:
+                self._cards[card] = _History()
+            history_values[i] = self._cards[card].features(tick, amount, merchant)
+            self._pending.append((card, amount, merchant))
         history = pd.DataFrame(history_values, columns=HISTORY_NAMES, index=frame.index)
         return pd.concat([contemporary, history], axis=1)

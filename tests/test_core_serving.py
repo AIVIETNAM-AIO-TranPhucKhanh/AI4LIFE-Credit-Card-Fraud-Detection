@@ -14,7 +14,12 @@ from sklearn.pipeline import make_pipeline
 
 from scripts.predict import predict_csv
 from src.api.app import MAX_BYTES, create_app
-from src.features.native import RAW_FIELDS, FeatureSession
+from src.features.native import (
+    RAW_FIELDS,
+    SPARKOV_COLD_PROFILE,
+    SPARKOV_HISTORY_PROFILE,
+    FeatureSession,
+)
 from src.models.registry import Registry
 from src.pipeline.inference import InputError, ScoringSession
 
@@ -41,9 +46,15 @@ def records(dataset):
 @pytest.fixture()
 def registry(tmp_path):
     registry = Registry(tmp_path / "registry")
-    for dataset, signal in (("ulb", "Amount"), ("sparkov", "prior_count")):
+    for dataset, signal, profile, version in (
+        ("ulb", "Amount", "ulb-native-v1", "v1"),
+        ("sparkov", "prior_count", SPARKOV_HISTORY_PROFILE, "v1"),
+        ("sparkov", "amt", SPARKOV_COLD_PROFILE, "cold"),
+    ):
         raw = pd.DataFrame(records(dataset))
-        features = FeatureSession(dataset).transform(raw)
+        features = FeatureSession(
+            dataset, sparkov_history=profile != SPARKOV_COLD_PROFILE
+        ).transform(raw)
         classifier = make_pipeline(
             ColumnTransformer([("signal", "passthrough", [signal])]),
             LogisticRegression(),
@@ -52,16 +63,30 @@ def registry(tmp_path):
         registry.publish(
             {
                 "dataset": dataset,
-                "feature_profile": f"{dataset}-native-v1",
+                "feature_profile": profile,
                 "schema_version": "1",
-                "model_version": "v1",
+                "model_version": version,
                 "model_name": "logistic",
                 "raw_fields": RAW_FIELDS[dataset],
                 "feature_names": list(features),
                 "threshold": float(classifier.predict_proba(features.iloc[:1])[0, 1]),
                 "score_semantics": "Uncalibrated review priority",
                 "training_config": {},
-                "evaluation": {},
+                "evaluation": {
+                    "context": "independent transactions",
+                    "rows": 10,
+                    "fp": 1,
+                    "n_alerts": 6,
+                    "alert_rate": 0.6,
+                    "budgets": {
+                        "0.005": {
+                            "k": 0,
+                            "recall": 0,
+                            "precision": None,
+                            "fraud_amount_recall": 0,
+                        }
+                    },
+                },
                 "environment": {},
                 "data_fingerprint": hashlib.sha256(
                     raw.to_csv(index=False).encode()
@@ -95,7 +120,10 @@ def test_real_http_and_fresh_process_parity(registry, tmp_path, dataset):
         content=csv_path.read_bytes(),
         headers={"content-type": "text/csv"},
     )
-    assert score_csv.json() == batch
+    assert score_csv.status_code == 200, score_csv.text
+    replay = score_csv.json()
+    if dataset == "ulb":
+        assert replay == batch
     subprocess.run(
         [
             sys.executable,
@@ -118,13 +146,15 @@ def test_real_http_and_fresh_process_parity(registry, tmp_path, dataset):
     )
     streamed = pd.read_csv(target)
     assert streamed["risk_score"].tolist() == pytest.approx(
-        [item["risk_score"] for item in batch]
+        [item["risk_score"] for item in replay]
     )
     assert streamed["transaction_id"].tolist() == [
-        item["transaction_id"] for item in batch
+        item["transaction_id"] for item in replay
     ]
     if dataset == "sparkov":
-        assert batch[0]["risk_score"] == batch[1]["risk_score"] < batch[2]["risk_score"]
+        assert (
+            replay[0]["risk_score"] == replay[1]["risk_score"] < replay[2]["risk_score"]
+        )
         # Calls are independent even after a successful batch or a rejected request.
         assert (
             client.post(
@@ -132,7 +162,7 @@ def test_real_http_and_fresh_process_parity(registry, tmp_path, dataset):
             ).json()["risk_score"]
             == single["risk_score"]
         )
-    assert client.get("/health").json()["registered_models"] == 2
+    assert client.get("/health").json()["registered_models"] == 3
     assert {entry["dataset"] for entry in client.get("/models").json()} == {
         "ulb",
         "sparkov",
@@ -148,7 +178,6 @@ def test_invalid_http_payloads_are_bounded_and_private(registry):
         {"dataset": "sparkov", "transactions": [{**tx, "is_fraud": 1}]},
         {"dataset": "sparkov", "transactions": [{**tx, "cc_num": 1.5}]},
         {"dataset": "ulb", "transactions": [tx]},
-        {"dataset": "sparkov", "transactions": list(reversed(records("sparkov")))},
         {"dataset": "sparkov", "transactions": [tx], "model_path": "unused"},
     ):
         response = client.post("/predict/batch", json=body)
@@ -250,3 +279,76 @@ def test_cli_single_csv_schema_and_integrity(registry, tmp_path):
         ).status_code
         == 503
     )
+
+
+def test_sparkov_explicit_history_and_mode_validation(registry):
+    client = TestClient(create_app(registry))
+    source = records("sparkov")
+    body = {"dataset": "sparkov", "transaction": source[2], "history": source[:2]}
+    result = client.post("/predict", json=body)
+    assert result.status_code == 200, result.text
+    expected = ScoringSession("sparkov", *registry.load("sparkov")).score(
+        pd.DataFrame(source[:3])
+    )[-1]
+    assert result.json() == expected
+    for invalid in (
+        [source[3]],
+        [{**source[0], "cc_num": "another"}],
+        [source[0], source[0]],
+        [source[4]],
+    ):
+        assert (
+            client.post("/predict", json={**body, "history": invalid}).status_code
+            == 422
+        )
+    assert (
+        client.post(
+            "/predict", json={**body, "history": [], "version": "v1"}
+        ).status_code
+        == 422
+    )
+    assert client.post("/predict", json={**body, "version": "cold"}).status_code == 422
+    cold = client.post("/predict", json={**body, "history": []}).json()
+    assert cold["feature_profile"] == SPARKOV_COLD_PROFILE
+    assert (
+        cold
+        == client.post(
+            "/predict/batch", json={"dataset": "sparkov", "transactions": source}
+        ).json()[2]
+    )
+    assert client.get("/models").json()[0]["validation"]["budgets"]["0.005"]["k"] == 0
+
+
+def test_dashboard_offline_budget_table_matches_selected_profile(registry, monkeypatch):
+    from pathlib import Path
+
+    testing = pytest.importorskip("streamlit.testing.v1")
+    client = TestClient(create_app(registry))
+
+    class LocalAPI:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def request(self, method, path, body=None, headers=None):
+            reply = client.request(method, path, content=body, headers=headers)
+            self.reply = type(
+                "Reply",
+                (),
+                {"status": reply.status_code, "read": lambda _: reply.content},
+            )()
+
+        def getresponse(self):
+            return self.reply
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("http.client.HTTPConnection", LocalAPI)
+    app = testing.AppTest.from_file(str(Path.cwd() / "dashboard/app.py")).run()
+    assert not app.exception
+    assert "Recall@K" in app.dataframe[0].value.columns
+    assert "Fraud amount recall@K" in app.dataframe[0].value.columns
+    assert app.dataframe[0].value["Budget"].tolist() == ["0.5%"]
+    app.radio[0].set_value("Chronological replay").run()
+    assert app.selectbox[1].value == "v1"
+    assert not app.exception

@@ -5,20 +5,25 @@ import json
 from pathlib import Path
 
 from src.evaluation.core import evaluate
-from src.features.native import FeatureSession, transaction_ids
-from src.models.registry import Registry
+from src.features.native import SPARKOV_COLD_PROFILE, FeatureSession, transaction_ids
+from src.models.registry import DEFAULT_REGISTRY, Registry
 from src.models.scoring import risk_scores
 from src.preprocessing.development import load_development
 from src.training.core import AMOUNT_FIELDS
 
 
-def validation_report(dataset, path, registry, version):
-    meta, model = Registry(Path(registry)).load(dataset, version)
-    train, valid, _, target, manifest = load_development(dataset, path)
+def validation_report(
+    dataset, path, registry, version, *, cold=False, ulb_cohort="quarantine"
+):
+    meta, model = Registry(Path(registry)).load(dataset, version, cold=cold)
+    train, valid, _, target, manifest = load_development(
+        dataset, path, ulb_cohort=ulb_cohort
+    )
     if meta["data_fingerprint"] != manifest["source_sha256"]:
         raise ValueError("Evaluation source differs from the fitted bundle's source")
-    session = FeatureSession(dataset)
-    if dataset == "sparkov":
+    cold_profile = meta["feature_profile"] == SPARKOV_COLD_PROFILE
+    session = FeatureSession(dataset, sparkov_history=not cold_profile)
+    if dataset == "sparkov" and not cold_profile:
         # Seed the prior-only windows at exactly the end of fitting.
         session.transform(train)
     del train
@@ -34,6 +39,7 @@ def validation_report(dataset, path, registry, version):
         "dataset": dataset,
         "model_version": meta["model_version"],
         "evaluation_split": "validation",
+        "cohort": manifest.get("validation_cohort", "full"),
         "source_sha256": manifest["source_sha256"],
         "evaluation": measured,
     }
@@ -46,11 +52,24 @@ def main():
     parser.add_argument(
         "--version", help="Defaults to the selected model for this dataset"
     )
-    parser.add_argument("--registry", type=Path, default=Path("artifacts/registry"))
+    parser.add_argument("--registry", type=Path, default=Path(DEFAULT_REGISTRY))
+    parser.add_argument(
+        "--cold", action="store_true", help="Select the Sparkov cold default"
+    )
+    parser.add_argument(
+        "--ulb-cohort", choices=("quarantine", "full"), default="quarantine"
+    )
     args = parser.parse_args()
     print(
         json.dumps(
-            validation_report(args.dataset, args.data, args.registry, args.version),
+            validation_report(
+                args.dataset,
+                args.data,
+                args.registry,
+                args.version,
+                cold=args.cold,
+                ulb_cohort=args.ulb_cohort,
+            ),
             indent=2,
             allow_nan=False,
         )

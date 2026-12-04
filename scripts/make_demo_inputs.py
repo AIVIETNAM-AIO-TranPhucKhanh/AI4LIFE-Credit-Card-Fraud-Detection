@@ -9,6 +9,7 @@ from itertools import islice
 from pathlib import Path
 
 from src.features.native import RAW_FIELDS
+from src.preprocessing.development import verified_development_source
 from src.preprocessing.ieee_development import training_table
 
 
@@ -21,17 +22,17 @@ def main():
     )
     args = parser.parse_args()
     fields = RAW_FIELDS[args.dataset]
-    if args.dataset == "sparkov" and args.train_csv.name.lower() == "fraudtest.csv":
-        parser.error("Use the training CSV for demonstration inputs.")
     with ExitStack() as stack:
-        binary = stack.enter_context(
-            training_table(args.train_csv)
+        source, _ = stack.enter_context(
+            verified_development_source(args.dataset, args.train_csv)
+        )
+        binary = (
+            stack.enter_context(training_table(source))
             if args.dataset == "ieee-cis"
-            else args.train_csv.open("rb")
+            else source
         )
-        src = stack.enter_context(
-            io.TextIOWrapper(binary, encoding="utf-8-sig", newline="")
-        )
+        src = io.TextIOWrapper(binary, encoding="utf-8-sig", newline="")
+        stack.callback(src.detach)
         reader = csv.DictReader(src)
         if not set(fields).issubset(reader.fieldnames or ()):
             parser.error("Training CSV lacks required native fields.")

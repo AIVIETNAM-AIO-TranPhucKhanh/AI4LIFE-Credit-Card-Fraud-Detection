@@ -132,7 +132,9 @@ def test_ulb_stable_fallback_fingerprint_and_explicit_measured_repeats():
     assert list(xs.columns) == RAW_FIELDS["ulb"][1:]
 
 
-def test_ulb_quarantine_within_cohort_repeats_and_sealed_labels(tmp_path):
+def test_ulb_quarantine_within_cohort_repeats_and_sealed_labels(
+    tmp_path, admit_development_fixture
+):
     events = ulb()
     predictors = RAW_FIELDS["ulb"][1:]
     # Within-training repeat retains its distinct row ID; validation duplicate is quarantined.
@@ -142,6 +144,7 @@ def test_ulb_quarantine_within_cohort_repeats_and_sealed_labels(tmp_path):
     events.loc[16:, "Class"] = "HOLDOUT_POISON"
     path = tmp_path / "creditcard.csv"
     events.to_csv(path, index=False)
+    admit_development_fixture("ulb", path)
     a, b, ya, yb, meta = load_development("ulb", path)
     assert (len(a), len(b), len(ya), len(yb)) == (12, 3, 12, 3)
     assert meta["quarantined_rows"] == 1
@@ -152,11 +155,14 @@ def test_ulb_quarantine_within_cohort_repeats_and_sealed_labels(tmp_path):
     assert meta["source_sha256"] == sha256(path.read_bytes()).hexdigest()
 
 
-def test_raw_sparkov_calendar_split_and_held_out_file_is_unneeded(tmp_path):
+def test_raw_sparkov_calendar_split_and_held_out_file_is_unneeded(
+    tmp_path, admit_development_fixture
+):
     frame = sparkov([0, 86400 * 30, 86400 * 120, 86400 * 121])
     frame["is_fraud"] = [0, 1, 0, 1]
     path = tmp_path / "fraudTrain.csv"
     frame.sample(frac=1, random_state=2).to_csv(path, index=False)
+    admit_development_fixture("sparkov", path)
     forbidden = tmp_path / "fraudTest.csv"
     train, valid, _, _, _ = load_development("sparkov", path)
     assert train["trans_num"].tolist() == ["id-0", "id-1"]
@@ -191,3 +197,61 @@ def test_ulb_estimator_range_and_sparkov_extreme_ratio():
     assert ratio > 1e10 and np.isfinite(np.float32(ratio) ** 2)
     with pytest.raises(ValueError, match="numeric range"):
         FeatureSession("sparkov").transform(sparkov([0]).assign(amt=1e100))
+
+
+def test_development_pins_content_before_parse(tmp_path, admit_development_fixture):
+    rows = sparkov([0, 86400 * 30, 86400 * 120, 86400 * 121])
+    rows["is_fraud"] = [0, 1, 0, 1]
+    normal = tmp_path / "fraudTrain.csv"
+    rows.to_csv(normal, index=False)
+    admit_development_fixture("sparkov", normal)
+    renamed = tmp_path / "approved-copy.csv"
+    renamed.write_bytes(normal.read_bytes())
+    assert load_development("sparkov", renamed)[-1]["source_id"] == "synthetic-fixture"
+    reserved = tmp_path / "fraudTest.csv"
+    reserved.write_text("unknown source")
+    alias = tmp_path / "alias.csv"
+    alias.symlink_to(reserved)
+    for path in [alias, reserved.rename(tmp_path / "renamed-holdout.csv")]:
+        if path == alias:
+            alias.unlink()
+            alias.symlink_to(tmp_path / "renamed-holdout.csv")
+        with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
+            load_development("sparkov", path)
+
+
+@pytest.mark.parametrize("window", [3600, 86400, 604800])
+def test_sparkov_exact_window_and_tied_order(window):
+    events = sparkov([0, 0, 0, 1, window + 1])
+    events["amt"] = [1e16, 1, 1, 1, 1]
+    a = FeatureSession("sparkov").transform(events)
+    b = FeatureSession("sparkov").transform(events.iloc[[1, 2, 0, 3, 4]])
+    pd.testing.assert_frame_equal(a.iloc[3:], b.iloc[3:], check_exact=True)
+    name = {3600: "1h", 86400: "24h", 604800: "7d"}[window]
+    assert a.iloc[-1][f"count_{name}"] == a.iloc[-1][f"amount_{name}"] == 1
+    tiny = sparkov([0, 1, 2])
+    tiny["amt"] = [0, 5e-324, 5e-324]
+    assert (
+        FeatureSession("sparkov").transform(tiny).iloc[-1]["amount_to_prior_mean"] == 2
+    )
+
+
+def test_ulb_shared_and_native_keep_audited_group_start(
+    tmp_path, admit_development_fixture
+):
+    from src.preprocessing.training_data import load_training_splits
+
+    events = ulb().iloc[:13].copy()
+    events["Time"] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11]
+    path = tmp_path / "raw/ulb/creditcard.csv"
+    path.parent.mkdir(parents=True)
+    events.to_csv(path, index=False)
+    admit_development_fixture("ulb", path)
+    a, b, ya, yb, meta = load_development("ulb", path, ulb_cohort="full")
+    shared = load_training_splits("ulb", tmp_path, schema="shared")
+    assert (len(a), len(b)) == (7, 3)
+    for key, frame, labels in (("train", a, ya), ("val", b, yb)):
+        assert shared[key]["time_seconds"].tolist() == frame["Time"].tolist()
+        assert shared[key]["amount"].tolist() == frame["Amount"].tolist()
+        assert shared[key]["is_fraud"].tolist() == labels.tolist()
+    assert shared["test"]["time_seconds"].min() == meta["holdout_start_time"] == 10

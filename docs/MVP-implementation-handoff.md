@@ -1,5 +1,7 @@
 # AI4LIFE Core Engine v0.1
 
+This document records commit 87b903d. For current commands and validation evidence, see the [v0.1.1 handoff](Core-v0.1.1.md).
+
 Run from the root of the implementation worktree. This local research MVP scores individual transactions and produces a decision to process normally or send for human review. Model and threshold selection used validation only. The [validation results](Core-validation.md) report workload and ranking on each source separately.
 
 ## Run the existing models

@@ -20,7 +20,14 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 from threadpoolctl import threadpool_limits
 
 from src.evaluation.core import evaluate, select_threshold
-from src.features.native import CATEGORICAL, RAW_FIELDS, FeatureSession, transaction_ids
+from src.features.native import (
+    CATEGORICAL,
+    RAW_FIELDS,
+    SPARKOV_COLD_PROFILE,
+    SPARKOV_HISTORY_PROFILE,
+    FeatureSession,
+    transaction_ids,
+)
 from src.models.anomaly import GenuineIsolationForest
 from src.models.lightgbm_input import category_frame
 from src.models.registry import Registry
@@ -142,6 +149,8 @@ def train(
     reports_root,
     models=DEFAULT_CANDIDATES,
     config_path=DEFAULT_CONFIG,
+    *,
+    cold=False,
 ):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,65}", run_id):
         raise ValueError(
@@ -153,6 +162,18 @@ def train(
         or not set(models) <= set(CANDIDATES)
     ):
         raise ValueError("Select distinct supported candidates")
+    if cold and dataset != "sparkov":
+        raise ValueError("The cold profile applies only to Sparkov")
+    profile = f"{dataset}-native-v1"
+    if dataset == "sparkov":
+        profile = SPARKOV_COLD_PROFILE if cold else SPARKOV_HISTORY_PROFILE
+    context = (
+        "independent transactions"
+        if cold
+        else "continuous history from training"
+        if dataset == "sparkov"
+        else "native validation"
+    )
     config = json.loads(Path(config_path).read_text())
     registry = Registry(Path(registry_root))
     run = Path(reports_root) / dataset / run_id
@@ -167,7 +188,7 @@ def train(
                 "Candidate comparison needs both classes on train and validation"
             )
     write_new_json(run / "data-manifest.json", manifest)
-    session = FeatureSession(dataset)
+    session = FeatureSession(dataset, sparkov_history=not cold)
     X = session.transform(train_raw)
     del train_raw
     X_valid = session.transform(valid_raw)
@@ -191,6 +212,11 @@ def train(
                 scores = risk_scores(estimator, X_valid)
             threshold = float(select_threshold(scores, config["operating_budget"]))
             evaluation = evaluate(y_valid, scores, amount, ids, threshold)
+            evaluation.update(
+                cohort=manifest.get("validation_cohort", "full"),
+                context=context,
+                operating_budget=config["operating_budget"],
+            )
             evaluation["estimator_latency"] = latency(estimator, X_valid)
             evaluation["fit_seconds"] = seconds
             evaluation["fit_warnings"] = sorted(
@@ -199,7 +225,7 @@ def train(
             version = f"{run_id}-{name}"
             bundle = {
                 "dataset": dataset,
-                "feature_profile": f"{dataset}-native-v1",
+                "feature_profile": profile,
                 "schema_version": "1",
                 "model_name": name,
                 "model_version": version,
@@ -231,7 +257,7 @@ def train(
     summary = {
         "dataset": dataset,
         "run_id": run_id,
-        "feature_profile": f"{dataset}-native-v1",
+        "feature_profile": profile,
         "evaluation_split": "validation",
         "holdout": "not scored",
         "selection": SELECTION,
