@@ -1,3 +1,4 @@
+# Lệnh xuất CSV cho từng tập và ghi thống kê về mốc chia, số dòng, tỷ lệ gian lận.
 import argparse
 import json
 from pathlib import Path

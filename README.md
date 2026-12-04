@@ -98,9 +98,29 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 
 ## Prepare transaction datasets
 
-Run these commands from the repository root. Each command downloads or reuses the original files and creates a random CSV sample.
+Run these commands from the repository root. To download the five project datasets into `data/raw/`, use:
 
-For downloads, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). The CLI and authentication are only needed for downloads. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
+```powershell
+python -m scripts.prepare_datasets all
+```
+
+Use a dataset name in place of `all` to download one source. Add `--download-only` for Sparkov, ULB, or IEEE-CIS to skip sampling. Pass `--data-dir <path>` to use a different data directory. Complete local downloads are reused. In `all` mode, the script reports failed sources, continues with the other datasets, and exits with status 1 if any download fails.
+
+| Dataset argument | Source | Download directory |
+| --- | --- | --- |
+| `sparkov` | Kaggle dataset | `data/raw/sparkov/` |
+| `ulb` | Kaggle dataset | `data/raw/ulb/` |
+| `ieee-cis` | Kaggle competition | `data/raw/ieee-cis/` |
+| `s6e11` | Kaggle competition | `data/raw/s6e11/` |
+| `cardhistory-fraud` | Hugging Face | `data/raw/cardhistory-fraud/` |
+
+For Kaggle, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). Accept each competition's rules with your own account before downloading IEEE-CIS or S6E11. Keep competition files in the ignored local directories. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication) · [IEEE-CIS rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules) · [S6E11 rules](https://www.kaggle.com/competitions/playground-series-s6e11/rules)
+
+If you already have `data/ieee-fraud-detection.zip`, the download command reuses it and fills in any missing competition CSVs. For CardHistory-Fraud, install `huggingface_hub` with pip. The downloader preserves the 13 transaction shards, episode and reissue tables, and attribution files at the pinned dataset revision. [CardHistory-Fraud files](https://huggingface.co/datasets/toloka/CardHistory-Fraud#files)
+
+### Create small CSV samples
+
+The following commands download or reuse the source files and create a random CSV sample.
 
 ```powershell
 python -m scripts.prepare_datasets ulb --seed 42
@@ -119,9 +139,7 @@ The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row m
 
 Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
 
-For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
-
-If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
+The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`.
 
 ## Dataset Credits
 

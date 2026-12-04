@@ -1,3 +1,4 @@
+# Kiểm tra dữ liệu đầu vào và chia train, validation, test theo thời gian.
 import json
 from hashlib import sha256
 from itertools import pairwise

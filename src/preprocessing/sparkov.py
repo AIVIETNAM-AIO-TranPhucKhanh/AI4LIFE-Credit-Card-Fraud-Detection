@@ -1,4 +1,4 @@
-# Tạo mẫu ngẫu nhiên theo giao dịch hoặc giữ lịch sử đầy đủ theo thẻ.
+# Đọc dữ liệu Sparkov và lấy mẫu theo giao dịch hoặc theo thẻ.
 import csv
 from dataclasses import dataclass
 from datetime import datetime
@@ -15,6 +15,11 @@ SPLIT_FILES = (TRAIN_FILE, TEST_FILE)
 TIMESTAMP_COLUMN = "trans_date_trans_time"
 LABEL_COLUMN = "is_fraud"
 CARD_COLUMN = "cc_num"
+
+def download_sparkov(data_dir: Path) -> Path:
+    raw_dir = data_dir.resolve() / "raw" / "sparkov"
+    download_files(SPARKOV_DATASET, raw_dir, SPLIT_FILES)
+    return raw_dir
 
 @dataclass(frozen=True)
 class SplitSummary:
@@ -104,9 +109,8 @@ def prepare_sparkov(
         raise ValueError("Row counts must be positive")
 
     root = data_dir.resolve()
-    raw_dir = root / "raw" / "sparkov"
     sample_dir = root / "processed" / "sparkov_small" / f"train-{train_rows}_test-{test_rows}_seed-{seed}_pandas"
-    download_files(SPARKOV_DATASET, raw_dir, SPLIT_FILES)
+    raw_dir = download_sparkov(root)
 
     if not sample_dir.exists():
         random_state = seed % (2**32)
@@ -125,9 +129,8 @@ def prepare_sparkov_cards(
         raise ValueError("Card count must be positive")
 
     root = data_dir.resolve()
-    raw_dir = root / "raw" / "sparkov"
     sample_dir = root / "processed" / "sparkov_small" / f"cards-{card_count}_seed-{seed}"
-    download_files(SPARKOV_DATASET, raw_dir, SPLIT_FILES)
+    raw_dir = download_sparkov(root)
 
     if not sample_dir.exists():
         train_path = raw_dir / TRAIN_FILE
