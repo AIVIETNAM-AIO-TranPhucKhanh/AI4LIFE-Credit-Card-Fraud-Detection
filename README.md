@@ -92,7 +92,7 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   └── CODEOWNERS                  # Required approvers for main: Trần Phúc Khánh or Trịnh Gia Huy
 │
 ├── .gitignore                      # Excludes local datasets and .env
-├── requirements.txt                # Python dependencies (installed by CI and for local setup)
+├── requirements.txt                # Project Python dependencies
 └── README.md                       # Project introduction (this file)
 ```
 
