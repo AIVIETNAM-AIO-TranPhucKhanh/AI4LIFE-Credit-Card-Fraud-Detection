@@ -28,3 +28,9 @@ ruff
 # Data downloading
 huggingface_hub 
 datasets
+
+# Core HTTP service and integration tests
+fastapi
+pydantic>=2
+uvicorn
+httpx
