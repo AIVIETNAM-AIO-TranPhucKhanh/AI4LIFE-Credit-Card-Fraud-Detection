@@ -92,7 +92,7 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   └── CODEOWNERS                  # Required approvers for main: Trần Phúc Khánh or Trịnh Gia Huy
 │
 ├── .gitignore                      # Excludes local datasets and .env
-├── requirements.txt                # Python dependencies (installed by CI and for local setup)
+├── requirements.txt                # Project Python dependencies
 └── README.md                       # Project introduction (this file)
 ```
 
@@ -122,6 +122,19 @@ Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs fro
 For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account, separately from access to the private Git repository. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
 
 If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
+
+---
+
+## Export evaluation charts
+
+With `requirements.txt` installed, these commands generate a synthetic demo report and render its Matplotlib figures.
+
+```cmd
+python -m scripts.release_model --demo --code-version demo --include-plot-data --output-dir data\processed\demo-bundle
+python -m scripts.plot_metrics --report data\processed\demo-bundle\report.json --output-dir data\processed\demo-plots
+```
+
+Use fresh output directories. Each dataset and split gets a metric table, ROC and Precision–Recall curves, a threshold sweep, alert-budget curves, and a confusion matrix as separate PNGs. The amount curve requires positive total absolute fraud amount. The renderer reads `plot-data.json` alongside `report.json` for the charts and can also render summary tables from earlier reports.
 
 ---
 
