@@ -125,6 +125,19 @@ If you already downloaded the archive, place it at `data/ieee-fraud-detection.zi
 
 ---
 
+## Export evaluation charts
+
+With `requirements.txt` installed, these commands generate a synthetic demo report and render its Matplotlib figures.
+
+```cmd
+python -m scripts.release_model --demo --code-version demo --include-plot-data --output-dir data\processed\demo-bundle
+python -m scripts.plot_metrics --report data\processed\demo-bundle\report.json --output-dir data\processed\demo-plots
+```
+
+Use fresh output directories. Each dataset and split gets a metric table, ROC and Precision–Recall curves, a threshold sweep, alert-budget curves, and a confusion matrix as separate PNGs. The amount curve requires positive total absolute fraud amount. The renderer reads `plot-data.json` alongside `report.json` for the charts and can also render summary tables from earlier reports.
+
+---
+
 ## Dataset Credits
 
 This project uses the following public datasets. All rights belong to their respective authors; please follow each license when using the data.

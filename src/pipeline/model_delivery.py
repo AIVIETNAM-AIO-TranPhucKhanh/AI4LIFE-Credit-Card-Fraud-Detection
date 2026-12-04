@@ -14,6 +14,7 @@ import pandas as pd
 from pandas.testing import assert_frame_equal
 
 from config import ml_checks as settings
+from src.evaluation.plot_data import build_plot_data
 from src.evaluation.quality import quality_metrics, require_quality, validate_policy
 from src.models.model_gates import fit_models, run_two_gates
 from src.preprocessing.data_checks import (
@@ -150,7 +151,13 @@ def split_all(
 
 
 def evaluate_window(
-    splits: dict, window: str, models: tuple, features: list[str], policy
+    splits: dict,
+    window: str,
+    models: tuple,
+    features: list[str],
+    policy,
+    *,
+    plot_data: dict | None = None,
 ) -> dict:
     reports = {}
     for name, parts in splits.items():
@@ -158,13 +165,26 @@ def evaluate_window(
         decisions = run_two_gates(models, feature_matrix(frame, features), policy)
         try:
             reports[name] = quality_metrics(frame, decisions, policy.alert_budget)
+            if plot_data is not None:
+                plot_data[name] = build_plot_data(
+                    frame,
+                    decisions,
+                    network_threshold=policy.network_threshold,
+                    k_used=reports[name]["k_used"],
+                )
         except ValueError as error:
             raise ValueError(f"{name} {window}: {error}") from error
     return reports
 
 
 def save_verified_bundle(
-    output: Path, models: tuple, sample: pd.DataFrame, policy, report: dict
+    output: Path,
+    models: tuple,
+    sample: pd.DataFrame,
+    policy,
+    report: dict,
+    *,
+    plot_data: dict | None = None,
 ):
     """Write a candidate bundle only after testing the serialized models."""
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -189,11 +209,19 @@ def save_verified_bundle(
         (bundle / "report.json").write_text(
             json.dumps(report, indent=2) + "\n", encoding="utf-8"
         )
+        if plot_data is not None:
+            (bundle / "plot-data.json").write_text(
+                json.dumps(plot_data, allow_nan=False) + "\n", encoding="utf-8"
+            )
         move(bundle, output)
 
 
 def deliver_model(
-    *, data_dir: Path | None, output_dir: Path, code_version: str
+    *,
+    data_dir: Path | None,
+    output_dir: Path,
+    code_version: str,
+    include_plot_data: bool = False,
 ) -> None:
     if data_dir is None:
         data, fingerprints = demo_datasets(), {}
@@ -217,6 +245,8 @@ def deliver_model(
     train = pd.concat([parts["train"] for parts in splits.values()], ignore_index=True)
     models = fit_models(feature_matrix(train, features), train[LABEL_COLUMN])
 
+    windows_to_evaluate = ("validation", "holdout")
+    plot_data = {window: {} for window in windows_to_evaluate} if include_plot_data else None
     report = {
         "profile": "tutorial-demo" if data_dir is None else "project",
         "code_version": code_version,
@@ -228,12 +258,21 @@ def deliver_model(
         "windows": windows,
         "label_delay_seconds": label_delays,
         "policy": asdict(policy),
-        "validation": evaluate_window(splits, "validation", models, features, policy),
-        "holdout": evaluate_window(splits, "holdout", models, features, policy),
+        **{
+            window: evaluate_window(
+                splits,
+                window,
+                models,
+                features,
+                policy,
+                plot_data=None if plot_data is None else plot_data[window],
+            )
+            for window in windows_to_evaluate
+        },
     }
     print(json.dumps(report, indent=2), flush=True)
     require_quality(report["holdout"], policy)
 
     validation = next(iter(splits.values()))["validation"]
     sample = feature_matrix(validation, features)
-    save_verified_bundle(output_dir, models, sample, policy, report)
+    save_verified_bundle(output_dir, models, sample, policy, report, plot_data=plot_data)
