@@ -76,7 +76,8 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── evaluation/                 # Metrics (AP, Recall@K, FPR), threshold selection, error analysis
 │   └── pipeline/                   # End-to-end flow: raw transaction -> fraud risk score
 │
-├── dashboard/                      # Monitoring UI built with Gradio; calls the pipeline / API
+├── app.py                          # Khởi chạy dashboard Streamlit
+├── dashboard/                      # Giao diện, chấm điểm và đánh giá giao dịch
 ├── scripts/                        # Runnable entry points (download data, train, evaluate); thin wrappers over src/
 ├── tests/                          # Pytest unit and integration tests for src/; run by CI on every PR
 │
@@ -95,6 +96,29 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 ├── requirements.txt                # Python dependencies (installed by CI and for local setup)
 └── README.md                       # Project introduction (this file)
 ```
+
+## Chạy dashboard Streamlit
+
+Từ thư mục gốc của repo, dùng Python 3.11 trở lên và chạy các lệnh sau trong môi trường Python của bạn.
+
+```powershell
+python -m pip install -r dashboard/requirements.txt
+streamlit run app.py
+```
+
+Mở địa chỉ Local URL mà Streamlit in ra, mặc định là `http://localhost:8501`. File `requirements.txt` ở thư mục gốc cũng bao gồm các thư viện dashboard cùng các thư viện nghiên cứu của dự án.
+
+- **Dashboard** hiển thị bốn KPI, phân phối điểm hoặc lượng giao dịch theo thời gian, cùng kết quả phát hiện trên các hàng có nhãn. Chọn **View queue** để đến danh sách cảnh báo. Bạn có thể lọc theo mức rủi ro, tìm theo ID và chọn một hàng để mở chi tiết tại chỗ. **Export alerts** tải CSV của toàn bộ kết quả khớp bộ lọc. Nếu ngưỡng hiện tại chưa tạo cảnh báo nào, giao diện hiển thị điểm cao nhất và cho phép áp dụng một ngưỡng có kết quả.
+- **Single Transaction Check** cho phép nhập một giao dịch mới hoặc sửa đặc trưng của một hàng mẫu trước khi chấm. **Batch Fraud Scan** nhận CSV riêng hoặc dùng dataset đang mở và xuất toàn bộ giao dịch kèm điểm, ngưỡng và quyết định.
+- **Model & Threshold Lab** so sánh các model trên cùng dữ liệu và cho thấy precision, recall, F1 thay đổi theo ngưỡng. Bạn có thể chỉnh ngưỡng ngay trong Lab hoặc trong sidebar. Cả hai điều khiển đồng bộ và áp dụng cho cả bốn trang. Khi sidebar thu gọn, chọn **Menu** ở góc trên bên phải để mở. **Export report** lưu bản tóm tắt JSON của kết quả đang xem.
+
+Dashboard đọc các mẫu ULB, Sparkov, IEEE-CIS và các tập train/val/test có manifest trong `data/processed/training`. Bạn cũng có thể đặt mẫu CSV hoặc Parquet vào `data/samples/`. Nguồn **Synthetic demo** luôn có sẵn.
+
+CSV tải lên dùng UTF-8, cần một cột số tiền trong `Amount`, `amt`, `TransactionAmt`, `amount`. Nhãn `Class`, `is_fraud`, `isFraud`, `label` hoặc `target` có thể để trống. Số tiền giữ nguyên đơn vị nguồn. Giao dịch có điểm **≥ ngưỡng** được đưa vào hàng đợi, trong đó điểm **≥ 0,85** mang mức Critical. Các chỉ số đánh giá chỉ dùng hàng có nhãn. AP (average precision) và các đường đánh giá cần đủ cả hai lớp.
+
+Khi repo chưa có model huấn luyện, dropdown cung cấp **Pattern baseline · demo** và **Amount baseline · demo**. Đây là hai quy tắc cho điểm minh họa chưa hiệu chỉnh xác suất. Chúng không dùng nhãn khi chấm. Kết quả trên trang phản ánh đúng dataset đang mở, bao gồm cả khi chọn tập train.
+
+Để dùng model thật, đặt pipeline sklearn đáng tin cậy của dự án (`.joblib`, `.pkl`, `.pickle`) trong `models/`, `src/models/` hoặc `artifacts/`. Pipeline cần có `predict_proba`, lớp gian lận `1` và thứ tự feature từ `feature_names_in_` hoặc bundle `{"pipeline": pipeline, "feature_names": [...]}`. Lưu cả scaler/encoder đã fit trong pipeline. Model XGBoost native (`.json` hoặc `.ubj`) cần tên feature và gói `xgboost` từ bộ requirements đầy đủ. Dashboard kiểm tra schema trước khi chấm.
 
 ## Prepare transaction datasets
 
