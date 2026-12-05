@@ -1,28 +1,30 @@
-# Các gói Python cho dashboard, xử lý dữ liệu, huấn luyện và kiểm thử.
--r dashboard/requirements.txt
+# Data
+numpy
+pandas
+pyarrow            # read/write parquet for processed data
+kaggle             # download Sparkov / ULB / IEEE-CIS into data/raw/
 
-# Dữ liệu
-kaggle             # Tải dữ liệu Kaggle của dự án vào data/raw/.
-
-# Học máy
+# Machine learning
+scikit-learn       # Logistic Regression, Random Forest, Isolation Forest, MLP autoencoder
 xgboost
 lightgbm
 catboost
 imbalanced-learn
 
-# Notebook phân tích khám phá dữ liệu
+# Notebooks (EDA)
 jupyter
 
-# Theo dõi thực nghiệm
+# Experiment tracking
 mlflow
 
-# Trực quan hóa
+# Visualization
 matplotlib
+plotly
 
-# Kiểm thử và kiểm tra mã
+# Testing & linting
 pytest
 ruff
 
-# Tải dữ liệu từ Hugging Face
-huggingface_hub
+# Data downloading
+huggingface_hub 
 datasets

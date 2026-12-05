@@ -76,8 +76,7 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── evaluation/                 # Metrics (AP, Recall@K, FPR), threshold selection, error analysis
 │   └── pipeline/                   # End-to-end flow: raw transaction -> fraud risk score
 │
-├── app.py                          # Streamlit entry point
-├── dashboard/                      # Dashboard pages, transaction scoring and evaluation
+├── dashboard/                      # Monitoring UI built with Gradio; calls the pipeline / API
 ├── scripts/                        # Runnable entry points (download data, train, evaluate); thin wrappers over src/
 ├── tests/                          # Pytest unit and integration tests for src/; run by CI on every PR
 │
@@ -96,32 +95,6 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 ├── requirements.txt                # Python dependencies (installed by CI and for local setup)
 └── README.md                       # Project introduction (this file)
 ```
-
-## Run the Streamlit dashboard
-
-Use Python 3.11 or later and run these commands from the repository root.
-
-```powershell
-python -m pip install -r dashboard/requirements.txt
-streamlit run app.py
-```
-
-Open the local URL printed by Streamlit, usually `http://localhost:8501`. The root `requirements.txt` includes the dashboard dependencies and the project's research tools.
-
-- **Dashboard** shows four KPIs, the risk score distribution or transaction activity over time, and detection outcomes for labeled rows. Select **View queue** to filter alerts by risk level, search by transaction ID, and open transaction details. **Export alerts** downloads all rows that match the filters. If no scores meet the threshold, the queue shows the highest score and offers a threshold that flags at least one row.
-- **Single Transaction Check** scores a new transaction or a sample row whose features you can edit.
-- **Batch Fraud Scan** scores an uploaded CSV or the active dataset and exports all rows with their scores, thresholds, and decisions.
-- **Model & Threshold Lab** compares models on the same dataset and shows how precision, recall, and F1 vary with the decision threshold.
-
-The lab and the sidebar share the decision threshold across all four pages. Select **Menu** in the upper right to open the sidebar when it is collapsed. **Export report** downloads a JSON summary of the current result.
-
-The dashboard lists available ULB, Sparkov, and IEEE-CIS samples and train, validation, and test splits with manifests in `data/processed/training`. Add local CSV or Parquet samples to `data/samples/`. The **Synthetic demo** dataset is always available.
-
-Use UTF-8 for CSV uploads. Each file needs one amount column named `Amount`, `amt`, `TransactionAmt`, or `amount`. Optional fraud labels can use `Class`, `is_fraud`, `isFraud`, `label`, or `target`. Amounts stay in the original units. Scores at or above the decision threshold enter the queue, and scores of 0.85 or higher have **Critical** priority. Evaluation metrics use labeled rows. Average precision (AP) and the evaluation curves require both classes.
-
-The model selector includes **Pattern baseline · demo** and **Amount baseline · demo**. These rules calculate uncalibrated risk scores from transaction features. The metrics describe the active dataset, including training splits when selected.
-
-To use a trained model, place a trusted scikit-learn pipeline file (`.joblib`, `.pkl`, or `.pickle`) in `models/`, `src/models/`, or `artifacts/`. The pipeline must implement `predict_proba` and use `1` for the fraud class. Include fitted scalers and encoders in the pipeline and provide the input column order through `feature_names_in_` or a bundle such as `{"pipeline": pipeline, "feature_names": [...]}`. Native XGBoost models (`.json` or `.ubj`) require feature names and the `xgboost` package from the root requirements. The dashboard validates the input schema before scoring.
 
 ## Prepare transaction datasets
 
