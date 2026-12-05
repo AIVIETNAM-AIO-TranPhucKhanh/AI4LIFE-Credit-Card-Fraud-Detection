@@ -76,7 +76,8 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── evaluation/                 # Metrics (AP, Recall@K, FPR), threshold selection, error analysis
 │   └── pipeline/                   # End-to-end flow: raw transaction -> fraud risk score
 │
-├── dashboard/                      # Monitoring UI built with Gradio; calls the pipeline / API
+├── app.py                          # Streamlit entry point
+├── dashboard/                      # Dashboard pages, transaction scoring and evaluation
 ├── scripts/                        # Runnable entry points (download data, train, evaluate); thin wrappers over src/
 ├── tests/                          # Pytest unit and integration tests for src/; run by CI on every PR
 │
@@ -96,11 +97,57 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 └── README.md                       # Project introduction (this file)
 ```
 
+## Run the Streamlit dashboard
+
+Use Python 3.11 or later and run these commands from the repository root.
+
+```powershell
+python -m pip install -r dashboard/requirements.txt
+streamlit run app.py
+```
+
+Open the local URL printed by Streamlit, usually `http://localhost:8501`. The root `requirements.txt` includes the dashboard dependencies and the project's research tools.
+
+- **Dashboard** shows four KPIs, the risk score distribution or transaction activity over time, and detection outcomes for labeled rows. Select **View queue** to filter alerts by risk level, search by transaction ID, and open transaction details. **Export alerts** downloads all rows that match the filters. If no scores meet the threshold, the queue shows the highest score and offers a threshold that flags at least one row.
+- **Single Transaction Check** scores a new transaction or a sample row whose features you can edit.
+- **Batch Fraud Scan** scores an uploaded CSV or the active dataset and exports all rows with their scores, thresholds, and decisions.
+- **Model & Threshold Lab** compares models on the same dataset and shows how precision, recall, and F1 vary with the decision threshold.
+
+The lab and the sidebar share the decision threshold across all four pages. Select **Menu** in the upper right to open the sidebar when it is collapsed. **Export report** downloads a JSON summary of the current result.
+
+The dashboard lists available ULB, Sparkov, and IEEE-CIS samples and train, validation, and test splits with manifests in `data/processed/training`. Add local CSV or Parquet samples to `data/samples/`. The **Synthetic demo** dataset is always available.
+
+Use UTF-8 for CSV uploads. Each file needs one amount column named `Amount`, `amt`, `TransactionAmt`, or `amount`. Optional fraud labels can use `Class`, `is_fraud`, `isFraud`, `label`, or `target`. Amounts stay in the original units. Scores at or above the decision threshold enter the queue, and scores of 0.85 or higher have **Critical** priority. Evaluation metrics use labeled rows. Average precision (AP) and the evaluation curves require both classes.
+
+The model selector includes **Pattern baseline · demo** and **Amount baseline · demo**. These rules calculate uncalibrated risk scores from transaction features. The metrics describe the active dataset, including training splits when selected.
+
+To use a trained model, place a trusted scikit-learn pipeline file (`.joblib`, `.pkl`, or `.pickle`) in `models/`, `src/models/`, or `artifacts/`. The pipeline must implement `predict_proba` and use `1` for the fraud class. Include fitted scalers and encoders in the pipeline and provide the input column order through `feature_names_in_` or a bundle such as `{"pipeline": pipeline, "feature_names": [...]}`. Native XGBoost models (`.json` or `.ubj`) require feature names and the `xgboost` package from the root requirements. The dashboard validates the input schema before scoring.
+
 ## Prepare transaction datasets
 
-Run these commands from the repository root. Each command downloads or reuses the original files and creates a random CSV sample.
+Run these commands from the repository root. To download the five project datasets into `data/raw/`, use:
 
-For downloads, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). The CLI and authentication are only needed for downloads. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
+```powershell
+python -m scripts.prepare_datasets all
+```
+
+Use a dataset name in place of `all` to download one source. Add `--download-only` for Sparkov, ULB, or IEEE-CIS to skip sampling. Pass `--data-dir <path>` to use a different data directory. Complete local downloads are reused. In `all` mode, the script reports failed sources, continues with the other datasets, and exits with status 1 if any download fails.
+
+| Dataset argument | Source | Download directory |
+| --- | --- | --- |
+| `sparkov` | Kaggle dataset | `data/raw/sparkov/` |
+| `ulb` | Kaggle dataset | `data/raw/ulb/` |
+| `ieee-cis` | Kaggle competition | `data/raw/ieee-cis/` |
+| `s6e11` | Kaggle competition | `data/raw/s6e11/` |
+| `cardhistory-fraud` | Hugging Face | `data/raw/cardhistory-fraud/` |
+
+For Kaggle, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). Accept each competition's rules with your own account before downloading IEEE-CIS or S6E11. Keep competition files in the ignored local directories. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication) · [IEEE-CIS rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules) · [S6E11 rules](https://www.kaggle.com/competitions/playground-series-s6e11/rules)
+
+If you already have `data/ieee-fraud-detection.zip`, the download command reuses it and fills in any missing competition CSVs. For CardHistory-Fraud, install `huggingface_hub` with pip. The downloader preserves the 13 transaction shards, episode and reissue tables, and attribution files at the pinned dataset revision. [CardHistory-Fraud files](https://huggingface.co/datasets/toloka/CardHistory-Fraud#files)
+
+### Create small CSV samples
+
+The following commands download or reuse the source files and create a random CSV sample.
 
 ```powershell
 python -m scripts.prepare_datasets ulb --seed 42
@@ -119,11 +166,7 @@ The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row m
 
 Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
 
-For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account, separately from access to the private Git repository. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
-
-If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
-
----
+The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`.
 
 ## Dataset Credits
 
@@ -154,6 +197,54 @@ This project uses the following public datasets. All rights belong to their resp
 
 - **IBM TabFormer** (base data of CardHistory-Fraud): Inkit Padhi et al. *Tabular Transformers for Modeling Multivariate Time Series.* ICASSP 2021 (arXiv:2011.01843); Erik Altman. *Synthesizing Credit Card Transactions.* arXiv:1910.03033, 2019.
 - CardHistory-Fraud also uses city coordinates from [GeoNames](https://www.geonames.org) (CC BY 4.0); see the dataset's `NOTICE` file.
+
+---
+
+## Split full datasets for training
+
+After preparing the original files, run this from the repository root.
+
+```powershell
+python -m scripts.split_datasets all
+```
+
+Pass `sparkov`, `ulb`, or `ieee-cis` to process one dataset. Pass `--data-dir <path>` to point at an existing `data` directory. The script prints the output directory under `data/processed/training/<dataset>/v2-…` and saves `train.csv`, `val.csv`, `test.csv`, and `manifest.json` there. The manifest records raw file metadata, time origin, cutoffs, row counts, and fraud counts and rates. The script reuses a complete run for the same split version and source file sizes and modification times.
+
+| Dataset | Chronological split |
+| --- | --- |
+| Sparkov | Use the last three calendar months of `fraudTrain.csv` as validation and keep `fraudTest.csv` as test. |
+| ULB | Split `creditcard.csv` approximately 60/20/20 into train/val/test. |
+| IEEE-CIS | Split labeled `train_transaction.csv` approximately 70/15/15 into train/val/test. The Kaggle competition test data has no public labels. [Competition data](https://www.kaggle.com/c/ieee-fraud-detection/data?select=train_transaction.csv) |
+
+Each dataset has its own time axis. Rows with the same timestamp stay together, so realized ratios can vary slightly. The splitter checks transaction IDs for Sparkov and IEEE-CIS. ULB has no transaction ID and retains its published rows, including duplicates with the same timestamp. These retrospective splits use the supplied labels. See the [KAN-33 leakage checklist](docs/Temporal-split-checklist.md) and [KAN-27 dataset analysis](docs/data-analysis.md#đặc-trưng-đề-xuất-cho-từng-dataset).
+
+| Shared column | Sparkov | ULB | IEEE-CIS | Role |
+| --- | --- | --- | --- | --- |
+| `time_seconds` | `trans_date_trans_time` | `Time` | `TransactionDT` | Split key and elapsed seconds from the first transaction in each dataset |
+| `amount` | `amt` | `Amount` | `TransactionAmt` | The shared model input, in each source's original units |
+| `is_fraud` | `is_fraud` | `Class` | `isFraud` | Binary target, with `1` for fraud |
+
+The shared CSVs support an amount-only comparison baseline. Use `SHARED_FEATURES` to select its inputs. The main experiments use the native features of each dataset and the same chronological windows. The files retain the original amount units, and the time axes have separate origins. The `V*` columns in ULB and IEEE-CIS represent different features.
+
+Full loaders preserve the source columns. Call one loader with `Path("data")` to work with that dataset's native features.
+
+| Dataset | Full reader |
+| --- | --- |
+| Sparkov | `src.preprocessing.sparkov.load_sparkov` returns the original train and test frames with card IDs as text. |
+| ULB | `src.preprocessing.ulb.load_ulb` returns every transaction and the original PCA columns. |
+| IEEE-CIS | `src.preprocessing.ieee_cis.load_ieee_cis` returns every labeled transaction and left-joins available identity data. |
+
+```python
+from pathlib import Path
+
+from src.preprocessing.training_data import LABEL_COLUMN, SHARED_FEATURES, load_training_splits
+
+splits = load_training_splits("ulb", Path("data"))
+X_train = splits["train"][list(SHARED_FEATURES)]
+y_train = splits["train"][LABEL_COLUMN]
+```
+
+Pass `schema="native"` to `load_training_splits` to get all source columns and the original label name in each split, plus `time_seconds`. Select the input columns for each experiment explicitly. For Sparkov behavioral features, carry earlier transactions across split boundaries and compute history strictly before the transaction being scored. Fit any preprocessing on train and reuse it for validation and test.
 
 ---
 

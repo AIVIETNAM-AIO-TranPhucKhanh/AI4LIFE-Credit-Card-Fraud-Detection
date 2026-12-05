@@ -1,4 +1,4 @@
-# Tạo mẫu ngẫu nhiên theo giao dịch hoặc giữ lịch sử đầy đủ theo thẻ.
+# Đọc dữ liệu Sparkov và lấy mẫu theo giao dịch hoặc theo thẻ.
 import csv
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,6 +16,10 @@ TIMESTAMP_COLUMN = "trans_date_trans_time"
 LABEL_COLUMN = "is_fraud"
 CARD_COLUMN = "cc_num"
 
+def download_sparkov(data_dir: Path) -> Path:
+    raw_dir = data_dir.resolve() / "raw" / "sparkov"
+    download_files(SPARKOV_DATASET, raw_dir, SPLIT_FILES)
+    return raw_dir
 
 @dataclass(frozen=True)
 class SplitSummary:
@@ -24,11 +28,18 @@ class SplitSummary:
     first_time: datetime | None
     last_time: datetime | None
 
+def load_sparkov(
+    data_dir: Path, *, columns: list[str] | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Đọc mọi giao dịch trong từng tập phân tách Sparkov gốc.
+    raw_dir = data_dir / "raw" / "sparkov"
+    require_files(raw_dir, SPLIT_FILES)
+    options = {"usecols": columns, "dtype": {CARD_COLUMN: "string"}}
+    return pd.read_csv(raw_dir / TRAIN_FILE, **options), pd.read_csv(raw_dir / TEST_FILE, **options)
 
 def _write_sorted_sample(sample: pd.DataFrame, path: Path, header: list[str]) -> None:
     sample = sample.sort_values(TIMESTAMP_COLUMN, kind="stable")
     sample.to_csv(path, index=False, header=header, lineterminator="\n")
-
 
 # Lấy mẫu ngẫu nhiên bằng Pandas, sắp theo thời gian giao dịch và lưu CSV.
 def _write_sample(source: Path, destination: Path, count: int, random_state: int) -> None:
@@ -45,7 +56,6 @@ def _write_sample(source: Path, destination: Path, count: int, random_state: int
     sample = df_full.sample(n=count, random_state=random_state)
     _write_sorted_sample(sample, destination, header)
 
-
 # Đọc theo khối và giữ mọi giao dịch thuộc tập thẻ đã chọn.
 def _write_card_sample(source: Path, destination: Path, cards: set[str]) -> None:
     with source.open(encoding="utf-8-sig", newline="") as original:
@@ -55,7 +65,6 @@ def _write_card_sample(source: Path, destination: Path, cards: set[str]) -> None
             selected = [chunk.loc[chunk[CARD_COLUMN].isin(cards)] for chunk in reader]
 
     _write_sorted_sample(pd.concat(selected, ignore_index=True), destination, header)
-
 
 # Kiểm tra số dòng, nhãn 0/1 và mốc thời gian của hai tập trước khi dùng.
 def _summarize_sample(path: Path, expected_rows: int | None) -> SplitSummary:
@@ -100,9 +109,8 @@ def prepare_sparkov(
         raise ValueError("Row counts must be positive")
 
     root = data_dir.resolve()
-    raw_dir = root / "raw" / "sparkov"
     sample_dir = root / "processed" / "sparkov_small" / f"train-{train_rows}_test-{test_rows}_seed-{seed}_pandas"
-    download_files(SPARKOV_DATASET, raw_dir, SPLIT_FILES)
+    raw_dir = download_sparkov(root)
 
     if not sample_dir.exists():
         random_state = seed % (2**32)
@@ -113,7 +121,6 @@ def prepare_sparkov(
     train, test = _summarize_splits(sample_dir, train_rows, test_rows)
     return raw_dir, sample_dir, train, test
 
-
 # Chọn thẻ từ train rồi giữ lịch sử của các thẻ đó trong hai tập gốc.
 def prepare_sparkov_cards(
     data_dir: Path, card_count: int, seed: int,
@@ -122,9 +129,8 @@ def prepare_sparkov_cards(
         raise ValueError("Card count must be positive")
 
     root = data_dir.resolve()
-    raw_dir = root / "raw" / "sparkov"
     sample_dir = root / "processed" / "sparkov_small" / f"cards-{card_count}_seed-{seed}"
-    download_files(SPARKOV_DATASET, raw_dir, SPLIT_FILES)
+    raw_dir = download_sparkov(root)
 
     if not sample_dir.exists():
         train_path = raw_dir / TRAIN_FILE
