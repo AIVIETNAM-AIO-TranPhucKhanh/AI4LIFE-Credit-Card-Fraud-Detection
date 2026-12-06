@@ -1,11 +1,11 @@
 # Data
-numpy>=1.26,<3
-pandas==2.2.3
+numpy
+pandas
 pyarrow            # read/write parquet for processed data
 kaggle             # download Sparkov / ULB / IEEE-CIS into data/raw/
 
 # Machine learning
-scikit-learn==1.6.1      # Logistic Regression, Random Forest, Isolation Forest, MLP autoencoder
+scikit-learn       # Logistic Regression, Random Forest, Isolation Forest, MLP autoencoder
 xgboost
 lightgbm
 catboost
@@ -22,8 +22,8 @@ matplotlib
 plotly
 
 # Testing & linting
-pytest==8.3.5
-ruff==0.11.13
+pytest
+ruff
 
 # Data downloading
 huggingface_hub 

@@ -18,15 +18,30 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: tests/requirements-ci.txt
+          cache-dependency-path: |
+            tests/requirements-ci.txt
+            tests/requirements-plots.txt
+            requirements-core.txt
+            requirements-dashboard.txt
+            dashboard/requirements.txt
       - name: Install check dependencies
-        run: python -m pip install -r tests/requirements-ci.txt
+        run: |
+          requirements=(-r tests/requirements-ci.txt)
+          if [[ -f requirements-core.txt ]]; then
+            requirements=(-r requirements-core.txt)
+          fi
+          for file in requirements-dashboard.txt dashboard/requirements.txt tests/requirements-plots.txt; do
+            if [[ -f "$file" ]]; then
+              requirements+=(-r "$file")
+            fi
+          done
+          python -m pip install "${requirements[@]}"
+          python -m pip check
       - name: Lint Python
-        run: python -m ruff check config scripts src tests
-      - name: Test data and models
+        run: python -m ruff check .
+      - name: Run tests
         run: python -m pytest -q
-      - name: Exercise the delivery script on synthetic data
+      - name: Check the evaluation report contract on synthetic data
         run: >
-          python -m scripts.release_model --demo
-          --output-dir "${{ runner.temp }}/demo-bundle"
-          --code-version "${{ github.sha }}"
+          python -m scripts.check_comparison_report
+          --report tests/fixtures/core-comparison.json
