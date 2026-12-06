@@ -1,25 +1,29 @@
-# Tìm mô hình cục bộ, kiểm tra các đặc trưng đầu vào và tính điểm rủi ro.
+# Điều phối mô hình demo và chấm điểm bằng hợp đồng Core Engine.
+import os
 from dataclasses import dataclass
+from importlib.util import find_spec
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from dashboard.services.data_service import LABELS, ROOT, Dataset, Fields
+from dashboard.services.data_service import ROOT, Dataset, Fields
 
 
 @dataclass(frozen=True)
 class Model:
     name: str
     kind: str
-    path: Path | None = None
-    revision: tuple[int, int] = (0, 0)
+    dataset: str | None = None
+    version: str | None = None
+    registry_path: Path | None = None
+    threshold: float | None = None
+    history: bool = False
 
     @property
     def demo(self) -> bool:
-        return self.path is None
+        return self.kind != "core"
 
 
 PATTERN = Model("Pattern baseline · demo", "pattern")
@@ -27,42 +31,41 @@ AMOUNT = Model("Amount baseline · demo", "amount")
 
 
 def model_catalog(root: Path = ROOT) -> list[Model]:
-    suffixes = {".pkl", ".pickle", ".joblib", ".json", ".ubj"}
-    candidates = {p for p in root.iterdir() if p.is_file() and p.suffix.lower() in suffixes}
-    for directory in ("models", "src/models", "artifacts"):
-        candidates.update(
-            p for p in (root / directory).rglob("*") if p.is_file() and p.suffix.lower() in suffixes
-        )
-    result = []
-    for path in sorted(candidates):
-        if path.stem.lower().startswith(("scaler", "encoder", "preprocessor", "manifest")):
+    if find_spec("src.pipeline.inference") is None:
+        return [PATTERN, AMOUNT]
+
+    from src.features.native import SPARKOV_COLD_PROFILE, SPARKOV_HISTORY_PROFILE
+    from src.models.registry import DEFAULT_REGISTRY, BundleError, ModelUnavailable
+
+    path = Path(os.getenv("AI4LIFE_REGISTRY", str(root / DEFAULT_REGISTRY))).resolve()
+    try:
+        entries = _registry(path).list_models()
+    except (BundleError, ModelUnavailable, OSError) as error:
+        raise ValueError(f"Could not read the Core Engine registry. {error}") from error
+    models = [PATTERN, AMOUNT]
+    for entry in entries:
+        dataset, version, profile = (entry["dataset"], entry["model_version"], entry["feature_profile"])
+        if dataset == "sparkov" and profile not in (SPARKOV_COLD_PROFILE, SPARKOV_HISTORY_PROFILE):
             continue
-        if path.suffix.lower() == ".json":
-            with path.open("rb") as stream:
-                if b'"learner"' not in stream.read(8192):
-                    continue
-        kind = "xgboost" if path.suffix.lower() in {".json", ".ubj"} else "sklearn"
-        stat = path.stat()
-        result.append(
-            Model(path.relative_to(root).as_posix(), kind, path, (stat.st_mtime_ns, stat.st_size))
+        models.append(
+            Model(
+                f"{entry['model_name']} · {dataset} · {version}",
+                "core",
+                dataset=dataset,
+                version=version,
+                registry_path=path,
+                threshold=entry["threshold"],
+                history=profile == SPARKOV_HISTORY_PROFILE,
+            )
         )
-    return [*result, PATTERN, AMOUNT]
+    return models
 
 
-@st.cache_resource(show_spinner=False, max_entries=6)
-def load_model(model: Model):
-    if model.kind == "xgboost":
-        from xgboost import XGBClassifier
+@st.cache_resource(show_spinner=False, max_entries=4)
+def _registry(path: Path):
+    from src.models.registry import Registry
 
-        estimator = XGBClassifier()
-        estimator.load_model(model.path)
-        return estimator, None
-    # Chỉ nạp tệp mô hình từ danh sách đã tìm trong thư mục dự án.
-    bundle = joblib.load(model.path)
-    if isinstance(bundle, dict):
-        estimator = bundle.get("pipeline", bundle.get("model"))
-        return estimator, bundle.get("feature_names")
-    return bundle, None
+    return Registry(path)
 
 
 def _baseline(frame: pd.DataFrame, fields: Fields, kind: str) -> np.ndarray:
@@ -82,45 +85,58 @@ def _baseline(frame: pd.DataFrame, fields: Fields, kind: str) -> np.ndarray:
     return 1 / (1 + np.exp(-np.clip(signal, -35, 35)))
 
 
+def _core_session(model: Model, fields: Fields):
+    from src.models.registry import ModelUnavailable
+    from src.pipeline.inference import scoring_session
+
+    if fields.family.casefold() != model.dataset:
+        raise ValueError(f"{model.name} requires native {model.dataset} transaction fields.")
+    try:
+        return scoring_session(
+            _registry(model.registry_path), model.dataset, model.version, history=model.history
+        )
+    except (OSError, ImportError, ModelUnavailable) as error:
+        raise ValueError(f"Could not load the Core Engine bundle for {model.name}.") from error
+
+
+def _core_scores(session, frame: pd.DataFrame) -> np.ndarray:
+    from src.features.native import OPTIONAL_FIELDS
+
+    # Gửi các cột Core chấp nhận để nhãn và cột thống kê của dashboard nằm ngoài inference.
+    required = session.metadata["raw_fields"]
+    missing = [column for column in required if column not in frame]
+    if missing:
+        raise ValueError(f"Missing Core Engine inputs: {', '.join(missing[:8])}.")
+    optional = [column for column in OPTIONAL_FIELDS[session.dataset] if column in frame]
+    rows = session.score(frame.loc[:, [*required, *optional]])
+    return np.asarray([row["risk_score"] for row in rows], dtype=float)
+
+
 def score(model: Model, frame: pd.DataFrame, fields: Fields) -> np.ndarray:
     if model.demo:
         return _baseline(frame, fields, model.kind)
-    try:
-        estimator, specified = load_model(model)
-        if not callable(getattr(estimator, "predict_proba", None)):
-            raise TypeError("This artifact needs a binary classifier or pipeline with predict_proba.")
-        features = specified if specified is not None else getattr(estimator, "feature_names_in_", None)
-        if features is None:
-            raise ValueError("Save input names in feature_names_in_ or in a bundle with feature_names.")
-        names = list(features)
-        if set(names).intersection(LABELS):
-            raise ValueError("The model input contract includes a target label.")
-        source = frame
-        if "amount" in names and "amount" not in source:
-            source = source.assign(amount=source[fields.amount])
-        missing = [str(col) for col in names if col not in source]
-        if missing:
-            raise ValueError(f"Missing model inputs: {', '.join(missing[:8])}.")
-        classes = list(estimator.classes_)
-        positives = [i for i, label in enumerate(classes) if label == 1 or str(label) == "1"]
-        if len(classes) != 2 or len(positives) != 1:
-            raise ValueError("The classifier must have two classes and a fraud class labeled 1.")
-        output = np.asarray(estimator.predict_proba(source.loc[:, names]), dtype=float)
-        if output.shape != (len(frame), 2):
-            raise ValueError("The classifier returned an unexpected probability matrix.")
-        scores = output[:, positives[0]]
-        if not np.isfinite(scores).all() or ((scores < 0) | (scores > 1)).any():
-            raise ValueError("The model returned a score outside [0, 1] or a non-finite value.")
-        return scores
-    except Exception as error:
-        # Chuẩn hóa lỗi thư viện để giao diện có thể báo tên mô hình gặp sự cố.
-        raise ValueError(f"{model.name}: {error}") from error
+    return _core_scores(_core_session(model, fields), frame)
 
 
 @st.cache_data(show_spinner=False, max_entries=12)
-def cached_scores(model: Model, source_token: str, _frame: pd.DataFrame, fields: Fields) -> np.ndarray:
-    return score(model, _frame, fields)
+def cached_scores(
+    model: Model,
+    source_token: str,
+    _frame: pd.DataFrame,
+    fields: Fields,
+    bundle_identity: tuple = (),
+    _session=None,
+) -> np.ndarray:
+    if _session is not None:
+        return _core_scores(_session, _frame)
+    return _baseline(_frame, fields, model.kind)
 
 
 def score_dataset(model: Model, dataset: Dataset) -> np.ndarray:
-    return cached_scores(model, dataset.token, dataset.frame, dataset.fields)
+    if model.demo:
+        return cached_scores(model, dataset.token, dataset.frame, dataset.fields)
+
+    # Kiểm tra bundle qua registry trước khi dùng lại kết quả chấm điểm trong bộ nhớ đệm.
+    session = _core_session(model, dataset.fields)
+    identity = (session.metadata["artifact_sha256"], tuple(session.metadata["feature_names"]))
+    return cached_scores(model, dataset.token, dataset.frame, dataset.fields, identity, session)

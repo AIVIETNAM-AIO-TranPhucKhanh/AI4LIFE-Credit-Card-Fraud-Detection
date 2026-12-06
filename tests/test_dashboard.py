@@ -1,7 +1,9 @@
 # Kiểm thử đọc dữ liệu, chấm điểm, xuất kết quả và các luồng thao tác trên dashboard.
+import json
+from dataclasses import replace
+from hashlib import sha256
 from io import BytesIO
 
-import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -15,10 +17,17 @@ from dashboard.services.analytics import (
     alert_queue,
     evaluate,
     labeled_scores,
+    report,
     scored_csv,
     threshold_curve,
 )
-from dashboard.services.data_service import ROOT, demo_dataset, open_upload
+from dashboard.services.data_service import (
+    ROOT,
+    DevelopmentSource,
+    demo_dataset,
+    open_local,
+    open_upload,
+)
 from dashboard.services.model_service import (
     AMOUNT,
     PATTERN,
@@ -26,6 +35,15 @@ from dashboard.services.model_service import (
     score,
     score_dataset,
 )
+from dashboard.ui import pages
+
+
+def _split_directory(data_dir):
+    directory = data_dir / "processed" / "training" / "ulb" / "v2-fixture"
+    directory.mkdir(parents=True)
+    manifest = {"dataset": "ulb", "cutoffs_seconds": {"val": 20, "test": 40}}
+    (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return directory
 
 
 @pytest.mark.parametrize(
@@ -42,9 +60,10 @@ from dashboard.services.model_service import (
     ],
 )
 def test_same_transaction_scores_alone_and_in_batch_without_target(header, rows, family):
-    dataset = open_upload("test.csv", f"{header}\n{rows}".encode())
+    dataset = open_upload("transactions.csv", f"{header}\n{rows}".encode())
     assert dataset.fields.family == family
-    one = dataset.frame.iloc[[0]].drop(columns=dataset.fields.label)
+    assert dataset.fields.label is None
+    one = dataset.frame.iloc[[0]]
     frame, fields = data_service.validate(one)
     for model in (PATTERN, AMOUNT):
         batch = score_dataset(model, dataset)
@@ -57,8 +76,13 @@ def test_same_transaction_scores_alone_and_in_batch_without_target(header, rows,
         assert dataset.frame["cc_num"].tolist() == ["0009", "0012"]
 
 
-def test_exact_cutoff_partial_labels_and_export_alignment():
-    source = open_upload("labels.csv", b"amount,is_fraud,scan_score\n10,0,x\n20,1,y\n30,,z\n40,1,w")
+def test_exact_cutoff_partial_labels_and_export_alignment(tmp_path):
+    path = _split_directory(tmp_path) / "val.csv"
+    path.write_text(
+        "time_seconds,amount,is_fraud,scan_score\n20,10,0,x\n21,20,1,y\n22,30,,z\n23,40,1,w",
+        encoding="utf-8",
+    )
+    source = open_local("Validation", DevelopmentSource(path, "ulb", "val"))
     scores = np.array([0, 0.5, 1, 0.1])
     metrics = evaluate(source, scores, 0.5)
     assert (metrics.labeled, metrics.tn, metrics.fp, metrics.fn, metrics.tp) == (3, 1, 0, 1, 1)
@@ -75,52 +99,161 @@ def test_exact_cutoff_partial_labels_and_export_alignment():
     assert evaluate(source, scores, 1).flagged == 1
 
 
-def test_unlabeled_and_invalid_inputs():
-    source = open_upload("unlabeled.csv", b"amount\n10\n11")
-    metrics = evaluate(source, np.array([0.7, 0.1]), 0.5)
-    assert metrics.labeled == 0 and metrics.ap is None and metrics.f1 is None
-    for invalid in (b"id\n1", b"Amount\n", b"Amount\ninf", b"Amount,Class\n12,2"):
+def test_upload_discards_labels_and_cannot_evaluate_even_when_renamed():
+    source = open_upload("validation.csv", b"amount,Class,isFraud,target\n20,0,0,0\n300,1,1,1")
+    assert source.frame.columns.tolist() == ["amount"] and not source.allows_evaluation
+    scores = np.array([0.1, 0.9])
+    # Ngăn tính số liệu cả khi một caller đưa nhầm nhãn vào đối tượng ngoài tập phát triển.
+    frame, fields = data_service.validate(source.frame.assign(Class=[0, 1]))
+    for dataset in (source, replace(source, frame=frame, fields=fields, split="test")):
+        metrics = evaluate(dataset, scores, 0.5)
+        summary = report(dataset, PATTERN, 0.5, metrics)
+        assert summary["labeled_transactions"] == 0 and summary["confusion_matrix"] is None
+        assert summary["average_precision"] is None and summary["f1"] is None
+        assert len(labeled_scores(dataset, scores)[0]) == 0
+    assert b"Class" not in scored_csv(source, scores, 0.5, PATTERN)
+
+
+def test_invalid_inputs():
+    for invalid in (b"id\n1", b"Amount\n", b"Amount\ninf", b"Amount,Class, Class\n12,0,1"):
         with pytest.raises(ValueError):
             open_upload("bad.csv", invalid)
-    assert len(demo_dataset().frame) > 0
+    assert demo_dataset().allows_evaluation
 
 
-def test_saved_pipeline_preserves_feature_order_and_preprocessing(tmp_path):
-    source = open_upload("scoring.csv", b"Amount,V1,Class\n1,2,0\n4,2.4,0\n5,1.1,1\n8,.2,1")
-    features = ["V1", "Amount"]
-    pipeline = make_pipeline(StandardScaler(), LogisticRegression()).fit(
-        source.frame[features], source.frame["Class"]
-    )
+def test_unregistered_artifact_is_not_loaded(tmp_path, monkeypatch):
+    monkeypatch.delenv("AI4LIFE_REGISTRY", raising=False)
     directory = tmp_path / "models"
     directory.mkdir()
-    joblib.dump(pipeline, directory / "risk.joblib")
-    (directory / "manifest.json").write_text("{}", encoding="utf-8")
+    (directory / "risk.joblib").write_bytes(b"unregistered")
+    assert model_catalog(tmp_path) == [PATTERN, AMOUNT]
+
+
+def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, monkeypatch):
+    registry_module = pytest.importorskip("src.models.registry")
+    inference = pytest.importorskip("src.pipeline.inference")
+    native = pytest.importorskip("src.features.native")
+    monkeypatch.delenv("AI4LIFE_REGISTRY", raising=False)
+
+    raw = pd.DataFrame({field: np.arange(1, 9) for field in native.RAW_FIELDS["ulb"]})
+    labels = [0, 0, 0, 0, 1, 1, 1, 1]
+    features = native.FeatureSession("ulb").transform(raw)
+    pipeline = make_pipeline(StandardScaler(), LogisticRegression()).fit(features, labels)
+    registry_path = tmp_path / registry_module.DEFAULT_REGISTRY
+    registry = registry_module.Registry(registry_path)
+    metadata = {
+        "dataset": "ulb",
+        "model_version": "fixture",
+        "model_name": "logistic",
+        "schema_version": "1",
+        "feature_profile": "ulb-native-v1",
+        "threshold": 0.61,
+        "raw_fields": native.RAW_FIELDS["ulb"],
+        "feature_names": features.columns.tolist(),
+        "score_semantics": "fraud-risk",
+        "data_fingerprint": "a" * 64,
+        "training_config": {},
+        "evaluation": {},
+        "environment": {},
+    }
+    registry.publish(metadata, pipeline)
+    source = open_upload("transactions.csv", raw.assign(Class=labels).to_csv(index=False).encode())
     models = model_catalog(tmp_path)
     assert len(models) == 3
-    np.testing.assert_allclose(
-        score_dataset(models[0], source), pipeline.predict_proba(source.frame[features])[:, 1]
+    model = models[-1]
+    expected = inference.scoring_session(registry, "ulb", "fixture").score(raw)
+    assert model.threshold == expected[0]["applied_threshold"]
+    np.testing.assert_allclose(score_dataset(model, source), [row["risk_score"] for row in expected])
+    broken = open_upload("incomplete.csv", b"Amount,Time\n10,0")
+    with pytest.raises(ValueError, match="Missing Core Engine inputs"):
+        score_dataset(model, broken)
+
+    monkeypatch.setenv("AI4LIFE_REGISTRY", str(registry_path))
+    monkeypatch.setattr(data_service, "dataset_catalog", dict)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    app.sidebar.selectbox(key="active_model").set_value(model).run()
+    app.sidebar.slider(key="threshold").set_value(0.9).run()
+    app.sidebar.button(key="nav_1").click().run()
+    next(button for button in app.button if button.label == "Check transaction").click().run()
+    assert not app.exception and not app.error
+    assert any("Threshold 0.61" in element.proto.body for element in app.get("html"))
+
+    (registry_path / "ulb" / "fixture" / "estimator.joblib").write_bytes(b"modified bundle")
+    with pytest.raises(ValueError, match="Estimator checksum mismatch"):
+        score_dataset(model, source)
+
+
+def test_catalog_excludes_holdout_and_unverified_samples(tmp_path):
+    directory = _split_directory(tmp_path)
+    for split, time in (("train", 19), ("val", 20), ("test", 40)):
+        (directory / f"{split}.csv").write_text(
+            f"time_seconds,amount,is_fraud\n{time},500,1\n", encoding="utf-8"
+        )
+    for file in (
+        "samples/renamed_holdout.csv",
+        "samples/sparkov/fraudTest.csv",
+        "samples/ulb/creditcard.csv",
+    ):
+        path = tmp_path / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("Do not read this source", encoding="utf-8")
+
+    sources = data_service.dataset_catalog(tmp_path)
+    assert {source.split for source in sources.values()} == {"train", "val"}
+    assert {source.path.name for source in sources.values()} == {"train.csv", "val.csv"}
+    for label, source in sources.items():
+        assert open_local(label, source).allows_evaluation
+    with pytest.raises(ValueError, match="Choose a train or validation"):
+        open_local("Holdout", DevelopmentSource(directory / "test.csv", "ulb", "test"))
+
+    # Ngăn một tập được chép nhầm dưới tên val.csv lọt vào các phép đánh giá.
+    (directory / "val.csv").write_bytes((directory / "test.csv").read_bytes())
+    with pytest.raises(ValueError, match="outside its development time window"):
+        open_local("Validation", sources["ULB · Validation (shared)"])
+
+
+def test_core_native_catalog_uses_verified_development_rows(tmp_path, monkeypatch):
+    identity = pytest.importorskip("src.preprocessing.source_identity")
+    native = pytest.importorskip("src.features.native")
+    path = tmp_path / "raw" / "ulb" / "creditcard.csv"
+    path.parent.mkdir(parents=True)
+    raw = pd.DataFrame({field: np.arange(20) for field in native.RAW_FIELDS["ulb"]})
+    raw.assign(Class=[0, 1] * 8 + ["holdout"] * 4).to_csv(path, index=False)
+    monkeypatch.setitem(
+        identity.DEVELOPMENT_SHA256["ulb"], sha256(path.read_bytes()).hexdigest(), "fixture"
     )
-    other = open_upload("wrong.csv", b"amount\n1")
-    with pytest.raises(ValueError, match="Missing model inputs"):
-        score_dataset(models[0], other)
+    sources = data_service.dataset_catalog(tmp_path)
+    assert {source.split for source in sources.values()} == {"train", "val"}
+    validation = open_local("Validation", sources["ULB · Validation (Core native)"])
+    assert validation.frame["Time"].tolist() == [12, 13, 14, 15]
+    assert validation.frame["label"].tolist() == [0, 1, 0, 1]
 
 
-def test_local_sample_discovery_with_empty_project_and_parquet(tmp_path):
-    assert data_service.dataset_catalog(tmp_path) == {}
-    directory = tmp_path / "samples"
-    directory.mkdir()
-    source = directory / "example.parquet"
-    pd.DataFrame({"amount": [4.0, 6.5], "time_seconds": [0, 30]}).to_parquet(source)
-    ((label, found),) = data_service.dataset_catalog(tmp_path).items()
-    dataset = data_service.open_local(label, found)
-    assert dataset.frame["amount"].tolist() == [4.0, 6.5]
-    assert dataset.fields.label is None
+def test_batch_upload_uses_submitted_threshold(monkeypatch):
+    upload = BytesIO(b"amount,Class\n3000,1\n10,0")
+    upload.name = "validation.csv"
+    monkeypatch.setattr(data_service, "dataset_catalog", dict)
+    monkeypatch.setattr(pages.st, "file_uploader", lambda *args, **kwargs: upload)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    assert app.sidebar.selectbox(key="source").options == ["Synthetic demo"]
+    app.sidebar.button(key="nav_2").click().run()
+    app.button(key="run_batch").click().run()
+    assert not app.exception and not app.error and len(app.dataframe[0].value) == 1
+    app.sidebar.slider(key="threshold").set_value(1.0).run()
+    assert len(app.dataframe[0].value) == 1
+    app.button(key="run_batch").click().run()
+    assert not app.dataframe
+    assert not any(b.label.startswith("Set threshold to") for b in app.button)
 
 
 def test_navigation_single_batch_and_live_threshold(tmp_path, monkeypatch):
-    path = tmp_path / "test.csv"
-    path.write_text("Amount,Time,V14,Class\n10,0,1,0\n1000,10,-10,1\n20,12,.5,0", encoding="utf-8")
-    monkeypatch.setattr(data_service, "dataset_catalog", lambda: {"Test sample": path})
+    path = _split_directory(tmp_path) / "train.csv"
+    path.write_text(
+        "Amount,Time,V14,Class,time_seconds\n10,0,1,0,0\n1000,10,-10,1,10\n20,12,.5,0,12",
+        encoding="utf-8",
+    )
+    sources = data_service.dataset_catalog(tmp_path)
+    monkeypatch.setattr(data_service, "dataset_catalog", lambda: sources)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
     assert not app.exception and not app.error and len(app.dataframe) == 1
     first_amount = app.dataframe[0].value.iloc[0]["Amount"]

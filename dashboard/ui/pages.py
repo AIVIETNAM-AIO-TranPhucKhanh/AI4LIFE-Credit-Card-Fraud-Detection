@@ -74,7 +74,15 @@ def _input_value(frame: pd.DataFrame, column: str, value):
 
 
 def single(dataset: Dataset, cfg: Controls) -> dict | None:
-    page_header("Single transaction check", dataset.name, cfg.model, cfg.threshold)
+    threshold = cfg.scoring_threshold
+    page_header("Single transaction check", dataset.name, cfg.model, threshold)
+    if cfg.model.history:
+        empty_state(
+            "Choose a cold-start model",
+            "Use a Sparkov cold-start bundle for single transactions. History bundles score ordered batches.",
+            "credit_score",
+        )
+        return None
     source_key = widget_id(dataset.token)
     fields = dataset.fields
     inputs, result = st.columns([1.45, 1], gap="small")
@@ -164,13 +172,14 @@ def single(dataset: Dataset, cfg: Controls) -> dict | None:
             return None
         sample = checked[1]
         values = score(cfg.model, sample.frame, sample.fields)
-        risk_meter(float(values[0]), cfg.threshold)
+        risk_meter(float(values[0]), threshold)
         st.caption(f"Submitted amount {sample.frame[fields.amount].iat[0]:,.2f} · Source amount units")
-        return report(sample, cfg.model, cfg.threshold, evaluate(sample, values, cfg.threshold))
+        return report(sample, cfg.model, threshold, evaluate(sample, values, threshold))
 
 
 def batch(active: Dataset | None, cfg: Controls) -> dict | None:
-    page_header("Batch fraud scan", None, cfg.model, cfg.threshold)
+    threshold = cfg.scoring_threshold
+    page_header("Batch fraud scan", None, cfg.model, threshold)
     dataset = active
     with st.container(border=True, key="panel_batch_source"):
         section("Choose transactions")
@@ -186,12 +195,16 @@ def batch(active: Dataset | None, cfg: Controls) -> dict | None:
             )
             dataset = open_upload(uploaded.name, uploaded.getvalue()) if uploaded is not None else None
             st.caption(
-                "CSV needs an amount column (Amount, amt, TransactionAmt or amount). Fraud labels are optional."
+                "CSV uploads are for scoring only. Provide an amount column and the selected model’s "
+                "input fields. The scan ignores fraud labels and uses the threshold at submission."
             )
             if active is not None:
                 st.download_button(
                     "Get example CSV",
-                    active.frame.head(5).to_csv(index=False).encode("utf-8-sig"),
+                    active.frame.head(5)
+                    .drop(columns=list(LABELS), errors="ignore")
+                    .to_csv(index=False)
+                    .encode("utf-8-sig"),
                     file_name="transactions-example.csv",
                     mime="text/csv",
                     icon=":material/download:",
@@ -201,6 +214,10 @@ def batch(active: Dataset | None, cfg: Controls) -> dict | None:
                 )
         if dataset is not None:
             st.caption(f"{dataset.name} · {len(dataset.frame):,} transactions ready to scan")
+            if cfg.model.history:
+                st.caption(
+                    "History models use only earlier rows in this scan. Supply rows in event-time order."
+                )
         elif mode == "Active dataset":
             empty_state(
                 "Choose a workspace dataset", "Use the Dataset control in the right-hand menu.", "database"
@@ -216,17 +233,24 @@ def batch(active: Dataset | None, cfg: Controls) -> dict | None:
         return None
     token = widget_id(dataset.token, cfg.model)
     if submitted:
-        st.session_state.batch_run = token
-    if st.session_state.get("batch_run") != token:
+        st.session_state.batch_run = (token, threshold)
+    run = st.session_state.get("batch_run")
+    if not run or run[0] != token:
         return None
+    if not dataset.allows_evaluation:
+        # Giữ ngưỡng đã gửi cho lần chấm CSV. Thay đổi thanh trượt chỉ áp dụng cho lần chạy tiếp theo.
+        threshold = run[1]
     scores = score_dataset(cfg.model, dataset)
-    metrics = evaluate(dataset, scores, cfg.threshold)
+    metrics = evaluate(dataset, scores, threshold)
     summary, export = st.columns([2.4, 1], gap="small", vertical_alignment="center")
     with summary:
-        section("Scan results", f"{dataset.name} · {metrics.total:,} transactions scored")
+        section(
+            "Scan results",
+            f"{dataset.name} · {metrics.total:,} transactions scored · Threshold {threshold:.2f}",
+        )
     export.download_button(
         "Download all scored rows",
-        data=lambda: scored_csv(dataset, scores, cfg.threshold, cfg.model),
+        data=lambda: scored_csv(dataset, scores, threshold, cfg.model),
         file_name="scored-transactions.csv",
         mime="text/csv",
         key="all_scored",
@@ -234,8 +258,16 @@ def batch(active: Dataset | None, cfg: Controls) -> dict | None:
         on_click="ignore",
     )
     kpis(metrics)
-    review(dataset, scores, cfg.model, cfg.threshold, cfg.compact, "batch")
-    return report(dataset, cfg.model, cfg.threshold, metrics)
+    review(
+        dataset,
+        scores,
+        cfg.model,
+        threshold,
+        cfg.compact,
+        "batch",
+        adjustable=dataset.allows_evaluation and cfg.model.demo,
+    )
+    return report(dataset, cfg.model, threshold, metrics)
 
 
 def _apply_lab_threshold() -> None:
@@ -244,6 +276,11 @@ def _apply_lab_threshold() -> None:
 
 def laboratory(dataset: Dataset, cfg: Controls, models: list[Model]) -> dict | None:
     page_header("Model & threshold lab", dataset.name, cfg.model, cfg.threshold)
+    if not dataset.allows_evaluation:
+        empty_state(
+            "Choose development data", "Use a train split, a validation split or the synthetic demo."
+        )
+        return None
     with st.container(border=True, key="panel_operating_point"):
         section(
             "Decision threshold",
@@ -269,6 +306,8 @@ def laboratory(dataset: Dataset, cfg: Controls, models: list[Model]) -> dict | N
             f"All models use the same data and threshold ({cfg.threshold:.2f}). AP is average precision.",
         )
         for model in models:
+            if not model.demo and model.dataset != dataset.fields.family.casefold():
+                continue
             try:
                 scores = score_dataset(model, dataset)
                 metrics = evaluate(dataset, scores, cfg.threshold)
@@ -304,6 +343,7 @@ def laboratory(dataset: Dataset, cfg: Controls, models: list[Model]) -> dict | N
                 "Amount baseline uses transaction value. Pattern baseline also uses available ULB PCA features or the Sparkov transaction hour."
             )
     if active is None:
+        st.info("Select a model that can score this dataset to view its threshold analysis.")
         return None
     scores, metrics = active
     with st.container(border=True, key="panel_sweep"):

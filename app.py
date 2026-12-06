@@ -6,13 +6,11 @@ import streamlit as st
 
 from dashboard.services.data_service import (
     DEMO_SOURCE,
-    UPLOAD_SOURCE,
     dataset_catalog,
     demo_dataset,
     open_local,
-    open_upload,
 )
-from dashboard.services.model_service import model_catalog
+from dashboard.services.model_service import AMOUNT, PATTERN, model_catalog
 from dashboard.ui import pages
 from dashboard.ui.components import empty_state, page_header
 from dashboard.ui.sidebar import sidebar
@@ -27,15 +25,16 @@ def main() -> None:
     )
     st.html(Path(__file__).resolve().parent / "dashboard/ui/styles.css")
     sources = dataset_catalog()
-    models = model_catalog()
+    try:
+        models = model_catalog()
+    except ValueError as error:
+        st.warning(str(error))
+        models = [PATTERN, AMOUNT]
     cfg = sidebar(list(sources), models)
     dataset = None
     try:
         if cfg.source == DEMO_SOURCE:
             dataset = demo_dataset()
-        elif cfg.source == UPLOAD_SOURCE:
-            if cfg.upload is not None:
-                dataset = open_upload(cfg.upload.name, cfg.upload.getvalue())
         else:
             dataset = open_local(cfg.source, sources[cfg.source])
     except (OSError, ValueError) as error:
@@ -49,7 +48,7 @@ def main() -> None:
             page_header(cfg.page, None, cfg.model, cfg.threshold)
             empty_state(
                 "Choose a workspace dataset",
-                "Open Menu to choose a project sample, the synthetic demo or a transaction CSV.",
+                "Open Menu to choose a training split, a validation split or the synthetic demo.",
                 "database",
             )
         elif cfg.page == "Dashboard":

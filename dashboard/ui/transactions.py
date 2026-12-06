@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.services.analytics import CRITICAL_SCORE, alert_queue
-from dashboard.services.data_service import Dataset, transaction_ids
+from dashboard.services.data_service import LABELS, Dataset, transaction_ids
 from dashboard.services.model_service import Model
 from dashboard.ui.components import (
     empty_state,
@@ -33,6 +33,8 @@ def _priority_style(value: str) -> str:
 @st.dialog("Transaction details", width="large")
 def _inspect(dataset: Dataset, model: Model, index: int, score: float, threshold: float) -> None:
     row = dataset.frame.iloc[index]
+    if not dataset.allows_evaluation:
+        row = row.drop(labels=list(LABELS), errors="ignore")
     tx_id = transaction_ids(dataset, pd.Index([index])).iloc[0]
     fields = dataset.fields
     priority = "Critical" if score >= CRITICAL_SCORE else "Elevated"
@@ -47,7 +49,7 @@ def _inspect(dataset: Dataset, model: Model, index: int, score: float, threshold
         facts = [("Amount", f"{row[fields.amount]:,.2f}"), ("Source row", f"{index + 1:,}")]
         if fields.time and pd.notna(row[fields.time]):
             facts.append(("Transaction time", str(row[fields.time])))
-        if fields.label and pd.notna(row[fields.label]):
+        if dataset.allows_evaluation and fields.label and pd.notna(row[fields.label]):
             facts.append(("Actual label", "Fraud" if row[fields.label] == 1 else "Legitimate"))
         st.html(
             '<dl class="record-facts">'
@@ -90,7 +92,14 @@ def _clear_filters(token: str) -> None:
 
 
 def review(
-    dataset: Dataset, scores: np.ndarray, model: Model, threshold: float, compact: bool, scope: str
+    dataset: Dataset,
+    scores: np.ndarray,
+    model: Model,
+    threshold: float,
+    compact: bool,
+    scope: str,
+    *,
+    adjustable: bool = True,
 ) -> None:
     rows = alert_queue(dataset, scores, threshold)
     token = widget_id(scope, dataset.token, model)
@@ -106,6 +115,13 @@ def review(
             )
         if rows.empty:
             best = float(np.max(scores))
+            if not adjustable:
+                empty_state(
+                    f"No alerts at {threshold:.2f}",
+                    f"The highest score is {score_text(best)}.",
+                    "filter_alt",
+                )
+                return
             # Chọn ngưỡng cao nhất theo bước 0,01 mà ít nhất một giao dịch đạt được.
             cutoff = next(i / 100 for i in range(100, -1, -1) if i / 100 <= best)
             count = int((scores >= cutoff).sum())

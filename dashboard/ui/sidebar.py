@@ -4,7 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from dashboard.services.data_service import DEMO_SOURCE, UPLOAD_SOURCE
+from dashboard.services.data_service import DEMO_SOURCE
 from dashboard.services.model_service import Model
 
 PAGES = {
@@ -19,11 +19,14 @@ PAGES = {
 class Controls:
     page: str
     source: str
-    upload: object
     model: Model
     threshold: float
     compact: bool
     export_slot: object
+
+    @property
+    def scoring_threshold(self) -> float:
+        return self.threshold if self.model.threshold is None else self.model.threshold
 
 
 def _go(page: str) -> None:
@@ -54,16 +57,13 @@ def sidebar(sources: list[str], models: list[Model]) -> Controls:
                 args=(name,),
             )
         _group("DATA &amp; MODEL CONFIG")
-        source = st.selectbox("Dataset", [*sources, DEMO_SOURCE, UPLOAD_SOURCE], key="source")
-        upload = None
-        if source == UPLOAD_SOURCE:
-            upload = st.file_uploader("Workspace CSV", type="csv", key="source_upload")
+        source = st.selectbox("Dataset", [*sources, DEMO_SOURCE], key="source")
         model = st.selectbox(
             "Scoring model",
             models,
             format_func=lambda x: x.name,
             key="active_model",
-            help="Demo baselines give illustrative risk scores. Trained models use their saved pipelines.",
+            help="Demo baselines give illustrative risk scores. Trained models come from the Core Engine registry.",
         )
         threshold = st.slider(
             "Decision threshold",
@@ -72,11 +72,11 @@ def sidebar(sources: list[str], models: list[Model]) -> Controls:
             0.50,
             0.01,
             key="threshold",
-            help="Scores at or above this value enter the alert queue. Lowering the threshold includes more transactions.",
+            help="Use this threshold for development analysis and demo scoring. Registered models use their bundle threshold for single and batch inference.",
         )
         if model.demo:
             st.caption("Demo scores rank relative risk on a 0–1 scale.")
         _group("SETTINGS")
         compact = st.toggle("Compact table rows", value=True, key="compact")
         export_slot = st.empty()
-    return Controls(page, source, upload, model, threshold, compact, export_slot)
+    return Controls(page, source, model, threshold, compact, export_slot)

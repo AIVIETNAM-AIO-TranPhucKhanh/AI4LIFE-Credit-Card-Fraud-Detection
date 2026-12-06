@@ -12,7 +12,7 @@ CRITICAL_SCORE = 0.85
 
 
 def labeled_scores(dataset: Dataset, scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    if dataset.fields.label is None:
+    if not dataset.allows_evaluation or dataset.fields.label is None:
         return np.array([], dtype=int), np.array([], dtype=float)
     labels = dataset.frame[dataset.fields.label].to_numpy(dtype=float, na_value=np.nan)
     known = np.isfinite(labels)
@@ -107,6 +107,7 @@ def alert_queue(dataset: Dataset, scores: np.ndarray, threshold: float) -> pd.Da
 def report(dataset: Dataset, model: Model, threshold: float, metrics: Metrics) -> dict:
     return {
         "dataset": dataset.name,
+        "data_split": dataset.split,
         "model": model.name,
         "demo_model": model.demo,
         "decision_threshold": threshold,
