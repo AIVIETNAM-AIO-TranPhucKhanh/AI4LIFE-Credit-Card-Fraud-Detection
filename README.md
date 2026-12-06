@@ -125,16 +125,25 @@ If you already downloaded the archive, place it at `data/ieee-fraud-detection.zi
 
 ---
 
-## Export evaluation charts
+## Validate experiment comparisons
 
-With `requirements.txt` installed, these commands generate a synthetic demo report and render its Matplotlib figures.
+Core Engine writes a `comparison.json` for one dataset, evaluation split, and feature profile. The report includes the data manifest checksum and a separate result for each model version on that cohort. The table uses AP, AP lift, and the two Core alert budgets. Each budget is rounded down to a count from 0.5% or 1% of the evaluation rows.
 
-```cmd
-python -m scripts.release_model --demo --code-version demo --include-plot-data --output-dir data\processed\demo-bundle
-python -m scripts.plot_metrics --report data\processed\demo-bundle\report.json --output-dir data\processed\demo-plots
+```text
+python -m scripts.check_comparison_report --report tests/fixtures/core-comparison.json
 ```
 
-Use fresh output directories. Each dataset and split gets a metric table, ROC and Precision–Recall curves, a threshold sweep, alert-budget curves, and a confusion matrix as separate PNGs. The amount curve requires positive total absolute fraud amount. The renderer reads `plot-data.json` alongside `report.json` for the charts and can also render summary tables from earlier reports.
+Pass the path to a Core Engine report to check an actual experiment. A model entry can also include `precision_recall_curve` with paired `recall` and `precision` arrays when the evaluator provides curve points. CI validates the contract with synthetic results and runs the tests for any Core Engine or dashboard code present in the checkout.
+
+## Export model comparison charts
+
+With Matplotlib installed, provide the same Core report that the dashboard uses for its comparison table.
+
+```text
+python -m scripts.plot_metrics --report tests/fixtures/core-comparison.json --output-dir data/processed/comparison-plots
+```
+
+The exporter writes the model summary and one chart for each Top-K budget. It overlays the models' Precision–Recall curves when the report includes curve points. To plot AP across folds, pass at least two `--fold-report` arguments in chronological order. Each fold report uses the same dataset, split, feature profile, and model names.
 
 ---
 
