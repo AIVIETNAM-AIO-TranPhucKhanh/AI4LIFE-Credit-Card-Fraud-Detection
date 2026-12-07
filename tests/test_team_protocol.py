@@ -307,7 +307,7 @@ def test_paired_ap_preserves_temporal_order_and_training_identity(tmp_path):
     b = rows[rows.model.eq("logistic") & rows.arm.eq("native")].copy()
     # A nontrivial ranking makes the block order visible in resampled AP.
     b["score"] = np.random.default_rng(12).random(len(b))
-    settings = dict(draws=32, block_rows=3, seed=11)
+    settings = {"draws": 32, "block_rows": 3, "seed": 11}
     baseline = paired_ap(a, b, **settings)
     shuffled = paired_ap(a.sample(frac=1, random_state=2), b, **settings)
     assert shuffled == baseline
