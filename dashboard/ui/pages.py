@@ -19,6 +19,7 @@ from dashboard.ui.components import (
 )
 from dashboard.ui.sidebar import Controls, set_threshold
 from dashboard.ui.transactions import feature_table, review
+from src.preprocessing.dataset_manifest import EVENT_TIME
 from src.preprocessing.sparkov import TIMESTAMP_COLUMN
 
 
@@ -65,7 +66,7 @@ def _input_value(frame: pd.DataFrame, column: str, value):
             return number
         except (ValueError, TypeError, OverflowError):
             raise ValueError(f"Enter a finite number for {column}.") from None
-    if column == TIMESTAMP_COLUMN:
+    if column in (TIMESTAMP_COLUMN, EVENT_TIME):
         try:
             pd.to_datetime(value, errors="raise")
         except (ValueError, TypeError):
@@ -124,7 +125,7 @@ def single(dataset: Dataset, cfg: Controls) -> dict | None:
             time_value = None
             if fields.time:
                 original = row[fields.time]
-                is_date = fields.time == TIMESTAMP_COLUMN
+                is_date = fields.time in (TIMESTAMP_COLUMN, EVENT_TIME)
                 time_value = time_col.text_input(
                     "Transaction date and time" if is_date else "Time (seconds)",
                     "" if pd.isna(original) else str(original),

@@ -8,6 +8,7 @@ from sklearn.metrics import precision_recall_curve
 from dashboard.services.analytics import threshold_curve
 from dashboard.services.data_service import Dataset
 from dashboard.ui.components import empty_state
+from src.preprocessing.dataset_manifest import EVENT_TIME
 from src.preprocessing.sparkov import TIMESTAMP_COLUMN
 
 TEAL = "#318878"
@@ -83,9 +84,9 @@ def risk_histogram(scores: np.ndarray, threshold: float) -> None:
 def transaction_activity(dataset: Dataset, scores: np.ndarray, threshold: float) -> None:
     # Dùng cùng bộ lọc thời điểm hợp lệ cho trục thời gian và mảng điểm rủi ro.
     raw = dataset.frame[dataset.fields.time]
-    is_date = dataset.fields.time == TIMESTAMP_COLUMN or pd.api.types.is_datetime64_any_dtype(raw)
+    is_date = dataset.fields.time in (TIMESTAMP_COLUMN, EVENT_TIME) or pd.api.types.is_datetime64_any_dtype(raw)
     if is_date:
-        times = pd.to_datetime(raw, errors="coerce", utc=True)
+        times = pd.to_datetime(raw, errors="coerce")
         valid = times.notna().to_numpy()
         values = times[valid].to_numpy(dtype="datetime64[s]").astype("int64")
     else:
@@ -101,7 +102,7 @@ def transaction_activity(dataset: Dataset, scores: np.ndarray, threshold: float)
         return
     edges = np.linspace(values.min(), values.max(), min(24, len(values)) + 1)
     centers = (edges[:-1] + edges[1:]) / 2
-    x = pd.to_datetime(centers, unit="s", utc=True) if is_date else centers
+    x = pd.to_datetime(centers, unit="s") if is_date else centers
     flagged = scores[valid] >= threshold
     fig = go.Figure()
     for subset, name, color in ((~flagged, "Below threshold", TEAL), (flagged, "Flagged", CORAL)):

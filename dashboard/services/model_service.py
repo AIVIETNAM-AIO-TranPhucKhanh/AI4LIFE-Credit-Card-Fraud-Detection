@@ -9,6 +9,13 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.services.data_service import ROOT, Dataset, Fields
+from src.preprocessing.dataset_manifest import (
+    AMOUNT_COLUMN,
+    ENTITY_ID,
+    EVENT_TIME,
+    TIME_COLUMN,
+    TRANSACTION_ID,
+)
 
 
 @dataclass(frozen=True)
@@ -28,6 +35,14 @@ class Model:
 
 PATTERN = Model("Pattern baseline · demo", "pattern")
 AMOUNT = Model("Amount baseline · demo", "amount")
+SOURCE_ALIASES = {
+    "ulb": {"Time": TIME_COLUMN, "Amount": AMOUNT_COLUMN},
+    "sparkov": {
+        "trans_num": TRANSACTION_ID, "trans_date_trans_time": EVENT_TIME,
+        "cc_num": ENTITY_ID, "amt": AMOUNT_COLUMN,
+    },
+    "ieee-cis": {"TransactionID": TRANSACTION_ID, "TransactionDT": TIME_COLUMN, "TransactionAmt": AMOUNT_COLUMN},
+}
 
 
 def model_catalog(root: Path = ROOT) -> list[Model]:
@@ -79,8 +94,8 @@ def _baseline(frame: pd.DataFrame, fields: Fields, kind: str) -> np.ndarray:
                 if col in frame:
                     values = pd.to_numeric(frame[col], errors="coerce").fillna(0).to_numpy(dtype=float)
                     signal += weight * np.clip(-values, -3, 12)
-        elif fields.family == "Sparkov" and "trans_date_trans_time" in frame:
-            clock = pd.to_datetime(frame["trans_date_trans_time"], errors="coerce", utc=True)
+        elif fields.family == "Sparkov" and fields.time in ("trans_date_trans_time", EVENT_TIME):
+            clock = pd.to_datetime(frame[fields.time], errors="coerce")
             signal += 0.85 * clock.dt.hour.isin([22, 23, 0, 1, 2, 3]).to_numpy()
     return 1 / (1 + np.exp(-np.clip(signal, -35, 35)))
 
@@ -104,6 +119,11 @@ def _core_scores(session, frame: pd.DataFrame) -> np.ndarray:
 
     # Gửi các cột Core chấp nhận để nhãn và cột thống kê của dashboard nằm ngoài inference.
     required = session.metadata["raw_fields"]
+    aliases = SOURCE_ALIASES.get(session.dataset, {})
+    frame = frame.assign(**{
+        raw: frame[canonical] for raw, canonical in aliases.items()
+        if raw not in frame and canonical in frame
+    })
     missing = [column for column in required if column not in frame]
     if missing:
         raise ValueError(f"Missing Core Engine inputs: {', '.join(missing[:8])}.")

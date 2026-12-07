@@ -1,7 +1,6 @@
 # Kiểm thử đọc dữ liệu, chấm điểm, xuất kết quả và các luồng thao tác trên dashboard.
 import json
 from dataclasses import replace
-from hashlib import sha256
 from io import BytesIO
 
 import numpy as np
@@ -36,15 +35,39 @@ from dashboard.services.model_service import (
     score_dataset,
 )
 from dashboard.ui import pages
+from src.preprocessing.dataset_manifest import SPLIT_ROLES, SPLIT_VERSION, sha256_file
 
 
-def _split_directory(data_dir):
-    directory = data_dir / "processed" / "training" / "ulb" / "v2-fixture"
+def _split_directory(data_dir, *, dataset="ulb", train=None, validation=None):
+    directory = data_dir / "processed" / "training" / dataset / "v3-fixture"
     directory.mkdir(parents=True)
-    manifest = {"dataset": "ulb", "cutoffs_seconds": {"val": 20, "test": 40}}
+    stratified = dataset == "s6e11"
+    manifest = {
+        "dataset": dataset,
+        "split_version": SPLIT_VERSION,
+        "split_strategy": {"method": "stratified" if stratified else "chronological"},
+        "cutoffs_seconds": None if stratified else {"val": 20, "test": 40},
+        "splits": {},
+    }
+    overrides = {"train": train, "val": validation}
+    for name, time in (("train", 19), ("val", 20), ("test", 40)):
+        frame = overrides.get(name)
+        if frame is None:
+            frame = pd.DataFrame({
+                "transaction_id": [f"{name}-1"],
+                "time_seconds": [None if stratified else time],
+                "amount": [500],
+                "is_fraud": [1],
+            })
+        file = directory / f"{name}.csv"
+        frame.to_csv(file, index=False)
+        label = "is_fraud" if "is_fraud" in frame else "Class"
+        manifest["splits"][name] = {
+            "file": file.name, "role": SPLIT_ROLES[name], "sha256": sha256_file(file),
+            "rows": len(frame), "frauds": int(frame[label].sum()),
+        }
     (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return directory
-
 
 @pytest.mark.parametrize(
     "header,rows,family",
@@ -75,13 +98,12 @@ def test_same_transaction_scores_alone_and_in_batch_without_target(header, rows,
     if family == "Sparkov":
         assert dataset.frame["cc_num"].tolist() == ["0009", "0012"]
 
-
 def test_exact_cutoff_partial_labels_and_export_alignment(tmp_path):
-    path = _split_directory(tmp_path) / "val.csv"
-    path.write_text(
-        "time_seconds,amount,is_fraud,scan_score\n20,10,0,x\n21,20,1,y\n22,30,,z\n23,40,1,w",
-        encoding="utf-8",
-    )
+    validation = pd.DataFrame({
+        "transaction_id": ["v1", "v2", "v3", "v4"], "time_seconds": [20, 21, 22, 23],
+        "amount": [10, 20, 30, 40], "is_fraud": [0, 1, np.nan, 1], "scan_score": ["x", "y", "z", "w"],
+    })
+    path = _split_directory(tmp_path, validation=validation) / "val.csv"
     source = open_local("Validation", DevelopmentSource(path, "ulb", "val"))
     scores = np.array([0, 0.5, 1, 0.1])
     metrics = evaluate(source, scores, 0.5)
@@ -98,7 +120,6 @@ def test_exact_cutoff_partial_labels_and_export_alignment(tmp_path):
     assert result["scan_flagged"].tolist() == [False, True, True, False]
     assert evaluate(source, scores, 1).flagged == 1
 
-
 def test_upload_discards_labels_and_cannot_evaluate_even_when_renamed():
     source = open_upload("validation.csv", b"amount,Class,isFraud,target\n20,0,0,0\n300,1,1,1")
     assert source.frame.columns.tolist() == ["amount"] and not source.allows_evaluation
@@ -113,13 +134,11 @@ def test_upload_discards_labels_and_cannot_evaluate_even_when_renamed():
         assert len(labeled_scores(dataset, scores)[0]) == 0
     assert b"Class" not in scored_csv(source, scores, 0.5, PATTERN)
 
-
 def test_invalid_inputs():
     for invalid in (b"id\n1", b"Amount\n", b"Amount\ninf", b"Amount,Class, Class\n12,0,1"):
         with pytest.raises(ValueError):
             open_upload("bad.csv", invalid)
     assert demo_dataset().allows_evaluation
-
 
 def test_unregistered_artifact_is_not_loaded(tmp_path, monkeypatch):
     monkeypatch.delenv("AI4LIFE_REGISTRY", raising=False)
@@ -127,7 +146,6 @@ def test_unregistered_artifact_is_not_loaded(tmp_path, monkeypatch):
     directory.mkdir()
     (directory / "risk.joblib").write_bytes(b"unregistered")
     assert model_catalog(tmp_path) == [PATTERN, AMOUNT]
-
 
 def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, monkeypatch):
     registry_module = pytest.importorskip("src.models.registry")
@@ -164,6 +182,12 @@ def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, mon
     expected = inference.scoring_session(registry, "ulb", "fixture").score(raw)
     assert model.threshold == expected[0]["applied_threshold"]
     np.testing.assert_allclose(score_dataset(model, source), [row["risk_score"] for row in expected])
+    standard = raw.rename(columns={"Time": "time_seconds", "Amount": "amount"}).assign(
+        transaction_id=[f"ulb-{i}" for i in range(len(raw))], is_fraud=labels,
+    )
+    split_directory = _split_directory(tmp_path, train=standard)
+    prepared = open_local("Train", DevelopmentSource(split_directory / "train.csv", "ulb", "train"))
+    np.testing.assert_allclose(score_dataset(model, prepared), [row["risk_score"] for row in expected])
     broken = open_upload("incomplete.csv", b"Amount,Time\n10,0")
     with pytest.raises(ValueError, match="Missing Core Engine inputs"):
         score_dataset(model, broken)
@@ -182,15 +206,10 @@ def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, mon
     with pytest.raises(ValueError, match="Estimator checksum mismatch"):
         score_dataset(model, source)
 
-
 def test_catalog_excludes_holdout_and_unverified_samples(tmp_path):
     directory = _split_directory(tmp_path)
-    for split, time in (("train", 19), ("val", 20), ("test", 40)):
-        (directory / f"{split}.csv").write_text(
-            f"time_seconds,amount,is_fraud\n{time},500,1\n", encoding="utf-8"
-        )
     for file in (
-        "samples/renamed_holdout.csv",
+        "samples/renamed_holdout.csv", "raw/ulb/creditcard.csv",
         "samples/sparkov/fraudTest.csv",
         "samples/ulb/creditcard.csv",
     ):
@@ -208,26 +227,37 @@ def test_catalog_excludes_holdout_and_unverified_samples(tmp_path):
 
     # Ngăn một tập được chép nhầm dưới tên val.csv lọt vào các phép đánh giá.
     (directory / "val.csv").write_bytes((directory / "test.csv").read_bytes())
-    with pytest.raises(ValueError, match="outside its development time window"):
-        open_local("Validation", sources["ULB · Validation (shared)"])
+    with pytest.raises(ValueError, match="checksum"):
+        open_local("Validation", sources["ULB · Validation"])
 
-
-def test_core_native_catalog_uses_verified_development_rows(tmp_path, monkeypatch):
-    identity = pytest.importorskip("src.preprocessing.source_identity")
-    native = pytest.importorskip("src.features.native")
-    path = tmp_path / "raw" / "ulb" / "creditcard.csv"
-    path.parent.mkdir(parents=True)
-    raw = pd.DataFrame({field: np.arange(20) for field in native.RAW_FIELDS["ulb"]})
-    raw.assign(Class=[0, 1] * 8 + ["holdout"] * 4).to_csv(path, index=False)
-    monkeypatch.setitem(
-        identity.DEVELOPMENT_SHA256["ulb"], sha256(path.read_bytes()).hexdigest(), "fixture"
-    )
+def test_catalog_rejects_legacy_manifests_and_invalid_chronological_rows(tmp_path):
+    legacy = tmp_path / "processed" / "training" / "ulb" / "v2-fixture"
+    legacy.mkdir(parents=True)
+    (legacy / "manifest.json").write_text('{"dataset":"ulb","cutoffs_seconds":{"val":20,"test":40}}')
+    (legacy / "val.csv").write_text("time_seconds,amount,is_fraud\n45,100,1\n")
+    frame = pd.DataFrame({"transaction_id": ["too-late"], "time_seconds": [40], "amount": [100], "is_fraud": [1]})
+    directory = _split_directory(tmp_path, validation=frame)
     sources = data_service.dataset_catalog(tmp_path)
-    assert {source.split for source in sources.values()} == {"train", "val"}
-    validation = open_local("Validation", sources["ULB · Validation (Core native)"])
-    assert validation.frame["Time"].tolist() == [12, 13, 14, 15]
-    assert validation.frame["label"].tolist() == [0, 1, 0, 1]
+    assert all(item.path.parent == directory for item in sources.values())
+    with pytest.raises(ValueError, match="outside its development time window"):
+        open_local("Validation", sources["ULB · Validation"])
 
+def test_stratified_test_stays_out_of_model_and_threshold_lab(tmp_path, monkeypatch):
+    directory = _split_directory(tmp_path, dataset="s6e11")
+    sources = data_service.dataset_catalog(tmp_path)
+    monkeypatch.setattr(data_service, "dataset_catalog", lambda: sources)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    selector = app.sidebar.selectbox(key="source")
+    assert set(selector.options) == {"S6E11 · Train", "S6E11 · Validation", "Synthetic demo"}
+    selector.set_value("S6E11 · Validation").run()
+    app.sidebar.button(key="nav_3").click().run()
+    assert not app.exception and not app.error
+    assert app.slider(key="lab_threshold")
+
+    (directory / "val.csv").write_bytes((directory / "test.csv").read_bytes())
+    app.run()
+    assert any("checksum" in element.value for element in app.error)
+    assert not any(element.key == "lab_threshold" for element in app.slider)
 
 def test_batch_upload_uses_submitted_threshold(monkeypatch):
     upload = BytesIO(b"amount,Class\n3000,1\n10,0")
@@ -245,13 +275,12 @@ def test_batch_upload_uses_submitted_threshold(monkeypatch):
     assert not app.dataframe
     assert not any(b.label.startswith("Set threshold to") for b in app.button)
 
-
 def test_navigation_single_batch_and_live_threshold(tmp_path, monkeypatch):
-    path = _split_directory(tmp_path) / "train.csv"
-    path.write_text(
-        "Amount,Time,V14,Class,time_seconds\n10,0,1,0,0\n1000,10,-10,1,10\n20,12,.5,0,12",
-        encoding="utf-8",
-    )
+    train = pd.DataFrame({
+        "transaction_id": ["t1", "t2", "t3"], "Amount": [10, 1000, 20], "Time": [0, 10, 12],
+        "V14": [1, -10, 0.5], "Class": [0, 1, 0], "time_seconds": [0, 10, 12],
+    })
+    _split_directory(tmp_path, train=train)
     sources = data_service.dataset_catalog(tmp_path)
     monkeypatch.setattr(data_service, "dataset_catalog", lambda: sources)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
