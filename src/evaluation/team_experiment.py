@@ -84,6 +84,15 @@ def _scores(catalog, fold, frame, arms, seed):
             "evaluation_ids": cohort["transaction_id"].tolist(),
         }
     )
+    partition = _identity(
+        {
+            "manifest": catalog.sha256,
+            "evaluation_cohort": identity,
+            "fit_ids": frame["transaction_id"].iloc[fold.fit].tolist(),
+            "validation_ids": frame["transaction_id"].iloc[fold.validation].tolist(),
+            "boundaries": fold.boundaries,
+        }
+    )
     fit = fold.fit
     for model, arm in [("dummy", "native"), *(("logistic", arm) for arm in arms)]:
         features = arms[arm]
@@ -107,6 +116,8 @@ def _scores(catalog, fold, frame, arms, seed):
                     "manifest_sha256": catalog.sha256,
                     "source_revision": catalog.source_revision,
                     "cohort_sha256": identity,
+                    "partition_sha256": partition,
+                    "evaluation_position": np.arange(len(cohort)),
                     "fold": fold.name,
                     "seed": seed,
                     "configuration_sha256": _identity(config),
@@ -138,6 +149,8 @@ def paired_ap(left, right, *, draws, block_rows, seed):
     keys = ["fold", "transaction_id"]
     join_meta = [
         "cohort_sha256",
+        "partition_sha256",
+        "evaluation_position",
         "label",
         "amount",
         "dataset",
@@ -147,7 +160,15 @@ def paired_ap(left, right, *, draws, block_rows, seed):
         "seed",
         "evaluation_scope",
     ]
-    aligned = left.assign(_position=np.arange(len(left))).merge(
+    for records in (left, right):
+        if not {"partition_sha256", "evaluation_position"} <= set(records.columns):
+            raise ValueError("Paired analysis requires v2 partition and order evidence")
+        if (
+            records["configuration_sha256"].nunique(dropna=False) != 1
+            or records["manifest_sha256"].nunique(dropna=False) != 1
+        ):
+            raise ValueError("Each side must have one configuration and manifest")
+    aligned = left.merge(
         right,
         on=keys,
         suffixes=("_left", "_right"),
@@ -166,7 +187,26 @@ def paired_ap(left, right, *, draws, block_rows, seed):
         raise ValueError(
             "Comparisons require identical development transactions and labels"
         )
-    aligned = aligned.sort_values("_position", ignore_index=True)
+    aligned = aligned.sort_values(
+        ["fold", "evaluation_position_left"], ignore_index=True
+    )
+    for _, group in aligned.groupby("fold", sort=False):
+        manifest = group["manifest_sha256_left"].iat[0]
+        digest = _identity(
+            {"manifest": manifest, "evaluation_ids": group["transaction_id"].tolist()}
+        )
+        if (
+            not np.array_equal(group["evaluation_position_left"], np.arange(len(group)))
+            or not group["cohort_sha256_left"].eq(digest).all()
+            or group["partition_sha256_left"].nunique(dropna=False) != 1
+        ):
+            raise ValueError(
+                "Comparisons require complete, identical development partitions"
+            )
+        if block_rows >= len(group):
+            raise ValueError(
+                "Bootstrap block size must be smaller than each evaluated fold"
+            )
     labels, a, b = (
         aligned[key].to_numpy() for key in ("label_left", "score_left", "score_right")
     )
@@ -256,7 +296,7 @@ def run_development(
     )
     arms = feature_arms(frame, catalog.dataset, catalog.numeric, catalog.categorical)
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "scope": "development_only",
         "dataset": catalog.dataset,
         "protocol": catalog.protocol,
@@ -283,6 +323,7 @@ def run_development(
         if fold.issue is None:
             groups = _scores(catalog, fold, frame, arms, seed)
             entry["cohort_sha256"] = groups[0]["cohort_sha256"].iat[0]
+            entry["partition_sha256"] = groups[0]["partition_sha256"].iat[0]
             entry["configurations"] = {
                 f"{g['model'].iat[0]}/{g['arm'].iat[0]}": _ranking(g) for g in groups
             }

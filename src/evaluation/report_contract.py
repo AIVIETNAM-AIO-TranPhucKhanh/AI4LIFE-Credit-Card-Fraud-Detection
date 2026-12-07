@@ -168,6 +168,22 @@ def require_policy(report, criteria):
         raise ValueError(
             "A development validation report and explicit criteria are required"
         )
+    allowed = {
+        *_CONTEXT_FIELDS,
+        "model_name",
+        "model_version",
+        "cohort",
+        "artifact_sha256",
+        "min_alerts",
+        "min_fraud_cases",
+        "min_recall",
+        "max_alert_rate",
+    }
+    unsupported = criteria.keys() - allowed
+    if unsupported:
+        raise ValueError(
+            f"Unsupported policy criteria: {', '.join(sorted(unsupported))}"
+        )
     if any(
         not criteria.get(key) or criteria[key] != report.get(key)
         for key in _CONTEXT_FIELDS

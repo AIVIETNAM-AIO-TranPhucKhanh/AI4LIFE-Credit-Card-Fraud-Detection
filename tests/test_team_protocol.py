@@ -289,3 +289,35 @@ def test_bounded_experiment_has_matched_cohorts_and_baselines(tmp_path, dataset)
     left = scores[scores.model.eq("dummy")]
     with pytest.raises(ValueError, match="identical"):
         paired_ap(left, left.iloc[1:], draws=2, block_rows=1, seed=1)
+
+
+def test_paired_ap_preserves_temporal_order_and_training_identity(tmp_path):
+    cutoff = (40 * DAY, 55 * DAY)
+    train = synthetic_frame("sparkov", np.arange(0, cutoff[0], 12 * 3600))
+    valid = synthetic_frame(
+        "sparkov", np.arange(cutoff[0], cutoff[1], 12 * 3600), offset=len(train)
+    )
+    cat = admit(
+        write_team_fixture(tmp_path, "sparkov", train, valid, cutoff), "sparkov"
+    )
+    _, rows = run_development(
+        cat, seed=42, draws=4, block_rows=3, end=cutoff[1], as_of=cutoff[1] + 7 * DAY
+    )
+    a = rows[rows.model.eq("dummy")]
+    b = rows[rows.model.eq("logistic") & rows.arm.eq("native")].copy()
+    # A nontrivial ranking makes the block order visible in resampled AP.
+    b["score"] = np.random.default_rng(12).random(len(b))
+    settings = dict(draws=32, block_rows=3, seed=11)
+    baseline = paired_ap(a, b, **settings)
+    shuffled = paired_ap(a.sample(frac=1, random_state=2), b, **settings)
+    assert shuffled == baseline
+    with pytest.raises(ValueError, match="identical"):
+        paired_ap(a, b.assign(partition_sha256="f" * 64), **settings)
+    with pytest.raises(ValueError, match="partition"):
+        paired_ap(a.drop(columns="partition_sha256"), b, **settings)
+    with pytest.raises(ValueError, match="configuration"):
+        mixed = b.copy()
+        mixed.loc[mixed.index[:2], "configuration_sha256"] = "0" * 64
+        paired_ap(a, mixed, **settings)
+    with pytest.raises(ValueError, match="block"):
+        paired_ap(a, b, draws=4, block_rows=len(a), seed=11)

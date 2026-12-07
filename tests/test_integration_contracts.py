@@ -248,3 +248,10 @@ def test_source_schemas_match_metadata_and_synthetic_examples(tmp_path):
         )
         for file in files:
             validator.validate(json.loads(file.read_text()))
+
+
+def test_policy_rejects_unrecognized_criteria():
+    criteria = json.loads((FIXTURES / "synthetic-policy-criteria.json").read_text())
+    report = read_development_report(FIXTURES / "working-policy.json")
+    with pytest.raises(ValueError, match="Unsupported policy criteria"):
+        require_policy(report, {**criteria, "max_fpr": 0})
