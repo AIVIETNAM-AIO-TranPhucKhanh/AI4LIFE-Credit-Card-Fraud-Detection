@@ -194,9 +194,9 @@ def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, mon
     monkeypatch.setenv("AI4LIFE_REGISTRY", str(registry_path))
     monkeypatch.setattr(data_service, "dataset_catalog", dict)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    app.sidebar.button(key="nav_1").click().run()
     app.sidebar.selectbox(key="active_model").set_value(model).run()
     app.sidebar.slider(key="threshold").set_value(0.9).run()
-    app.sidebar.button(key="nav_1").click().run()
     next(button for button in app.button if button.label == "Check transaction").click().run()
     assert not app.exception and not app.error
     assert any("Threshold 0.61" in element.proto.body for element in app.get("html"))
@@ -277,8 +277,8 @@ def test_batch_upload_uses_submitted_threshold(monkeypatch):
     monkeypatch.setattr(data_service, "dataset_catalog", dict)
     monkeypatch.setattr(pages.st, "file_uploader", lambda *args, **kwargs: upload)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
-    assert app.sidebar.selectbox(key="source").options == ["Synthetic demo"]
     app.sidebar.button(key="nav_2").click().run()
+    assert app.sidebar.selectbox(key="source").options == ["Synthetic demo"]
     app.button(key="run_batch").click().run()
     assert not app.exception and not app.error and len(app.dataframe[0].value) == 1
     app.sidebar.slider(key="threshold").set_value(1.0).run()
@@ -297,7 +297,11 @@ def test_navigation_single_batch_and_live_threshold(tmp_path, monkeypatch):
     sources = data_service.dataset_catalog(tmp_path)
     monkeypatch.setattr(data_service, "dataset_catalog", lambda: sources)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    overview = app.sidebar.button(key="nav_0")
+    assert overview.label == "Fraud Overview"
+    overview.click().run()
     assert not app.exception and not app.error and len(app.dataframe) == 1
+    assert any("<h1>Fraud Overview</h1>" in item.proto.body for item in app.get("html"))
     first_amount = app.dataframe[0].value.iloc[0]["Amount"]
     next(b for b in app.button if b.label == "Inspect first row").click().run()
     details = app.dataframe[-1].value.set_index("Feature")["Value"]

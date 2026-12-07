@@ -1,8 +1,8 @@
-"""Train and compare native candidates on development data, then register the winner."""
-
+# Chạy lệnh huấn luyện Core và lưu báo cáo so sánh trên dữ liệu phát triển.
 import argparse
 from pathlib import Path
 
+from src.evaluation.core import DEFAULT_REPORTS
 from src.models.registry import DEFAULT_REGISTRY
 from src.training.core import (
     AMOUNT_FIELDS,
@@ -24,8 +24,13 @@ def main():
         "--models", "--model", nargs="+", choices=CANDIDATES, default=DEFAULT_CANDIDATES
     )
     parser.add_argument("--registry", type=Path, default=Path(DEFAULT_REGISTRY))
-    parser.add_argument("--reports", type=Path, default=Path("experiments/core-v0.1.1"))
+    parser.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument(
+        "--report-training",
+        action="store_true",
+        help="Also export in-sample metrics at the thresholds set on validation",
+    )
     parser.add_argument(
         "--cold",
         action="store_true",
@@ -41,6 +46,7 @@ def main():
         args.models,
         args.config,
         cold=args.cold,
+        report_training=args.report_training,
     )
     print(
         f"Selected {result['winner']}; comparison: "

@@ -1,4 +1,4 @@
-# Xây dựng bốn trang tổng quan, kiểm tra đơn lẻ, quét hàng loạt và so sánh mô hình.
+# Hiển thị tổng quan gian lận, kiểm tra đơn lẻ, quét hàng loạt và thử ngưỡng.
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -17,13 +17,13 @@ from dashboard.ui.components import (
     section,
     widget_id,
 )
-from dashboard.ui.sidebar import Controls, set_threshold
+from dashboard.ui.sidebar import FRAUD_OVERVIEW_PAGE, Controls, set_threshold
 from dashboard.ui.transactions import feature_table, review
 from src.preprocessing.sparkov import TIMESTAMP_COLUMN
 
 
-def dashboard(dataset: Dataset, cfg: Controls) -> dict:
-    page_header("Fraud overview", dataset.name, cfg.model, cfg.threshold)
+def fraud_overview(dataset: Dataset, cfg: Controls) -> dict:
+    page_header(FRAUD_OVERVIEW_PAGE, dataset.name, cfg.model, cfg.threshold)
     scores = score_dataset(cfg.model, dataset)
     metrics = evaluate(dataset, scores, cfg.threshold)
     kpis(metrics)

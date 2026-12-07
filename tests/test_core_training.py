@@ -1,3 +1,4 @@
+# Kiểm thử huấn luyện, báo cáo phát triển và nạp lại bundle của Core.
 """Development-only end-to-end training, bundle reload and evidence protection."""
 
 import json
@@ -32,11 +33,16 @@ def test_fit_compare_repeat_and_reload(tmp_path, admit_development_fixture):
     config_file.write_text(json.dumps(config))
     reports = tmp_path / "reports"
     registry = tmp_path / "models"
-    first = train("ulb", path, "run-one", registry, reports, config_path=config_file)
+    first = train("ulb", path, "run-one", registry, reports, config_path=config_file, report_training=True)
     assert set(first["models"]) == {"dummy", "logistic", "catboost", "isolation_forest"}
     assert first["winner"] != "dummy"
     again = train("ulb", path, "run-two", registry, reports, config_path=config_file)
     assert again["winner"] == first["winner"]
+    assert not (reports / "ulb" / "run-two" / "training-comparison.json").exists()
+    training = json.loads((reports / "ulb" / "run-one" / "training-comparison.json").read_text())
+    assert training["evaluation_split"] == "train"
+    assert training["holdout"] == "not scored"
+    assert training["manifest_sha256"] == first["manifest_sha256"]
     for name, measured in first["models"].items():
         assert (
             measured["average_precision"] == again["models"][name]["average_precision"]
@@ -44,6 +50,12 @@ def test_fit_compare_repeat_and_reload(tmp_path, admit_development_fixture):
         assert measured["threshold"] == again["models"][name]["threshold"]
         assert measured["rows"] == 240
         assert measured["fit_warnings"] == []
+        in_sample = training["models"][name]
+        assert in_sample["rows"] == 720
+        assert in_sample["fraud_cases"] == int(raw.loc[:719, "Class"].eq("1").sum())
+        assert in_sample["threshold"] == measured["threshold"]
+        assert in_sample["model_version"] == measured["model_version"]
+        assert measured["precision_recall_curve"]["recall"] == again["models"][name]["precision_recall_curve"]["recall"]
     with pytest.raises(FileExistsError):
         train("ulb", path, "run-one", registry, reports, config_path=config_file)
     _, validation, _, _, _ = load_development("ulb", path)

@@ -11,9 +11,14 @@ from dashboard.services.data_service import (
     open_local,
 )
 from dashboard.services.model_service import AMOUNT, PATTERN, model_catalog
-from dashboard.ui import pages
+from dashboard.ui import comparison, pages
 from dashboard.ui.components import empty_state, page_header
-from dashboard.ui.sidebar import sidebar
+from dashboard.ui.sidebar import (
+    DASHBOARD_PAGE,
+    FRAUD_OVERVIEW_PAGE,
+    navigation,
+    sidebar,
+)
 
 
 def main() -> None:
@@ -24,13 +29,18 @@ def main() -> None:
         initial_sidebar_state="auto",
     )
     st.html(Path(__file__).resolve().parent / "dashboard/ui/styles.css")
+    page = navigation()
+    if page == DASHBOARD_PAGE:
+        comparison.render()
+        return
+
     sources = dataset_catalog()
     try:
         models = model_catalog()
     except ValueError as error:
         st.warning(str(error))
         models = [PATTERN, AMOUNT]
-    cfg = sidebar(list(sources), models)
+    cfg = sidebar(page, list(sources), models)
     dataset = None
     try:
         if cfg.source == DEMO_SOURCE:
@@ -51,8 +61,8 @@ def main() -> None:
                 "Open Menu to choose a training split, a validation split or the synthetic demo.",
                 "database",
             )
-        elif cfg.page == "Dashboard":
-            summary = pages.dashboard(dataset, cfg)
+        elif cfg.page == FRAUD_OVERVIEW_PAGE:
+            summary = pages.fraud_overview(dataset, cfg)
         elif cfg.page == "Single Transaction Check":
             summary = pages.single(dataset, cfg)
         else:

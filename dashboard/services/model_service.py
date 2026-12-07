@@ -30,18 +30,26 @@ PATTERN = Model("Pattern baseline · demo", "pattern")
 AMOUNT = Model("Amount baseline · demo", "amount")
 
 
-def model_catalog(root: Path = ROOT) -> list[Model]:
+def registered_bundles(root: Path = ROOT, *, verify_artifacts: bool = False) -> tuple[Path | None, list[dict]]:
     if find_spec("src.pipeline.inference") is None:
-        return [PATTERN, AMOUNT]
+        return None, []
 
-    from src.features.native import SPARKOV_COLD_PROFILE, SPARKOV_HISTORY_PROFILE
     from src.models.registry import DEFAULT_REGISTRY, BundleError, ModelUnavailable
 
     path = Path(os.getenv("AI4LIFE_REGISTRY", str(root / DEFAULT_REGISTRY))).resolve()
     try:
-        entries = _registry(path).list_models()
+        return path, _registry(path).list_models(verify_artifacts=verify_artifacts)
     except (BundleError, ModelUnavailable, OSError) as error:
         raise ValueError(f"Could not read the Core Engine registry. {error}") from error
+
+
+def model_catalog(root: Path = ROOT) -> list[Model]:
+    path, entries = registered_bundles(root)
+    if not entries:
+        return [PATTERN, AMOUNT]
+
+    from src.features.native import SPARKOV_COLD_PROFILE, SPARKOV_HISTORY_PROFILE
+
     models = [PATTERN, AMOUNT]
     for entry in entries:
         dataset, version, profile = (entry["dataset"], entry["model_version"], entry["feature_profile"])

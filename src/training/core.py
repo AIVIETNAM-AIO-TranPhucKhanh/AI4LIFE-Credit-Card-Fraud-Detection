@@ -150,6 +150,7 @@ def train(
     config_path=DEFAULT_CONFIG,
     *,
     cold=False,
+    report_training=False,
 ):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,65}", run_id):
         raise ValueError(
@@ -189,6 +190,9 @@ def train(
     write_new_json(run / "data-manifest.json", manifest)
     session = FeatureSession(dataset, sparkov_history=not cold)
     X = session.transform(train_raw)
+    if report_training:
+        train_ids = transaction_ids(dataset, train_raw)
+        train_amount = train_raw[AMOUNT_FIELDS[dataset]].to_numpy()
     del train_raw
     X_valid = session.transform(valid_raw)
     del session
@@ -200,6 +204,7 @@ def train(
     del valid_raw
     versions = environment(("lightgbm",) if "lightgbm" in models else ())
     comparison = {}
+    training_comparison = {}
     with threadpool_limits(limits=config["threads"]):
         for name in models:
             estimator = make_model(name, names, CATEGORICAL[dataset], config)
@@ -210,7 +215,9 @@ def train(
                 seconds = perf_counter() - start
                 scores = risk_scores(estimator, X_valid)
             threshold = float(select_threshold(scores, config["operating_budget"]))
-            evaluation = evaluate(y_valid, scores, amount, ids, threshold)
+            evaluation = evaluate(
+                y_valid, scores, amount, ids, threshold, include_curve=True
+            )
             evaluation.update(
                 cohort=manifest.get("validation_cohort", "full"),
                 context=context,
@@ -240,6 +247,22 @@ def train(
             registry.publish(bundle, estimator)
             comparison[name] = {"model_version": version, **evaluation}
             write_new_json(run / f"{name}.json", comparison[name])
+            if report_training:
+                # Dùng ngưỡng đã chốt trên validation để báo cáo trên tập train.
+                training_comparison[name] = {
+                    "model_version": version,
+                    **evaluate(
+                        y_train,
+                        risk_scores(estimator, X),
+                        train_amount,
+                        train_ids,
+                        threshold,
+                        include_curve=True,
+                    ),
+                    "cohort": "full",
+                    "context": "in-sample training",
+                    "operating_budget": config["operating_budget"],
+                }
             print(
                 f"{dataset}/{name} AP={evaluation['average_precision']:.6f} "
                 f"fit={seconds:.2f}s",
@@ -253,22 +276,30 @@ def train(
             -CANDIDATES.index(m),
         ),
     )
-    summary = {
+    provenance = {
         "dataset": dataset,
         "run_id": run_id,
         "feature_profile": profile,
-        "evaluation_split": "validation",
         "holdout": "not scored",
-        "selection": SELECTION,
-        "tiebreak_order": [name for name in CANDIDATES if name in models],
-        "winner": winner,
-        "models": comparison,
         "manifest_sha256": hashlib.sha256(
             (run / "data-manifest.json").read_bytes()
         ).hexdigest(),
         "config": config,
         "environment": versions,
     }
+    summary = {
+        **provenance,
+        "evaluation_split": "validation",
+        "selection": SELECTION,
+        "tiebreak_order": [name for name in CANDIDATES if name in models],
+        "winner": winner,
+        "models": comparison,
+    }
+    if report_training:
+        write_new_json(
+            run / "training-comparison.json",
+            {**provenance, "evaluation_split": "train", "models": training_comparison},
+        )
     write_new_json(run / "comparison.json", summary)
     registry.set_default(dataset, comparison[winner]["model_version"])
     return summary

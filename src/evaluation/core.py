@@ -1,13 +1,20 @@
+# Tính chỉ số xếp hạng, đường Precision–Recall và ngưỡng cảnh báo của Core.
 """Offline metrics and validation threshold policy for a single native profile."""
 
 from decimal import Decimal
 from numbers import Integral, Real
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    precision_recall_curve,
+    roc_auc_score,
+)
 
 BUDGETS = (0.005, 0.01)
+DEFAULT_REPORTS = Path("experiments/core-v0.1.1")
 
 
 def _numbers(values, name):
@@ -26,8 +33,8 @@ def _fraction(value):
     return float(value)
 
 
-def _budget_count(size, fraction):
-    return int(Decimal(str(fraction)) * size)
+def budget_count(size, fraction):
+    return int(Decimal(str(_fraction(fraction))) * size)
 
 
 def select_threshold(scores, budget=0.005):
@@ -35,7 +42,7 @@ def select_threshold(scores, budget=0.005):
     values = _numbers(scores, "scores")
     if not len(values) or np.any((values < 0) | (values > 1)):
         raise ValueError("validation scores must be nonempty and in [0, 1]")
-    k = _budget_count(len(values), _fraction(budget))
+    k = budget_count(len(values), budget)
     if k == len(values):
         return float(values.min())
     # The best rejected score is the first score below the allowed top K.
@@ -94,7 +101,7 @@ def at_k(y, scores, amounts, ids, k):
     return _at_k(labels, money, np.lexsort((keys, -values)), k)
 
 
-def evaluate(y, scores, amounts, ids, threshold):
+def evaluate(y, scores, amounts, ids, threshold, *, include_curve=False):
     labels, values, money, keys = _validated(y, scores, amounts, ids)
     if (
         isinstance(threshold, bool)
@@ -116,12 +123,12 @@ def evaluate(y, scores, amounts, ids, threshold):
     for fraction in BUDGETS:
         # Strict inequality excludes the full tie group at the first disallowed FP.
         recalls[str(fraction)] = (
-            float(np.mean(values[labels] > neg_scores[_budget_count(neg, fraction)]))
+            float(np.mean(values[labels] > neg_scores[budget_count(neg, fraction)]))
             if pos and neg
             else None
         )
     prevalence = _ratio(pos, n)
-    return {
+    result = {
         "rows": n,
         "fraud_cases": pos,
         "fraud_prevalence": prevalence,
@@ -140,5 +147,14 @@ def evaluate(y, scores, amounts, ids, threshold):
         "precision": _ratio(tp, tp + fp),
         "recall": _ratio(tp, pos),
         "f1": _ratio(2 * tp, 2 * tp + fp + fn),
-        "budgets": {str(f): _at_k(labels, money, order, _budget_count(n, f)) for f in BUDGETS},
+        "budgets": {str(f): _at_k(labels, money, order, budget_count(n, f)) for f in BUDGETS},
     }
+    if include_curve and pos and neg:
+        precision, recall, _ = precision_recall_curve(
+            labels, values, drop_intermediate=True
+        )
+        result["precision_recall_curve"] = {
+            "recall": recall.tolist(),
+            "precision": precision.tolist(),
+        }
+    return result

@@ -1,3 +1,4 @@
+# Quản lý bundle mô hình Core và kiểm tra tính toàn vẹn trước khi sử dụng.
 """Immutable bundles in an operator-controlled local directory. Joblib requires trust."""
 
 import copy
@@ -204,7 +205,8 @@ class Registry:
             raise BundleError("Invalid artifact checksum")
         return directory, meta
 
-    def list_models(self):
+    def list_models(self, *, verify_artifacts=False):
+        """Optionally omit unavailable bundles without deserializing their estimators."""
         entries = []
         for dataset in sorted(RAW_FIELDS):
             directory = self._directory(dataset)
@@ -216,7 +218,16 @@ class Registry:
             for child in sorted(directory.iterdir()):
                 if child.name.startswith(".") or not child.is_dir():
                     continue
-                _, meta = self._metadata(dataset, child.name)
+                try:
+                    bundle, meta = self._metadata(dataset, child.name)
+                    if verify_artifacts:
+                        artifact = _regular(bundle / "estimator.joblib")
+                        if not hmac.compare_digest(_digest(artifact), meta["artifact_sha256"]):
+                            continue
+                except (BundleError, ModelUnavailable, OSError):
+                    if verify_artifacts:
+                        continue
+                    raise
                 entries.append({**meta, "is_default": child.name in defaults})
         return entries
 

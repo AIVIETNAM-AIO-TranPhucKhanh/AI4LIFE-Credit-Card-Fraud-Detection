@@ -108,7 +108,8 @@ streamlit run app.py
 
 Open the local URL printed by Streamlit, usually `http://localhost:8501`. The root `requirements.txt` includes the dashboard dependencies and the project's research tools.
 
-- **Dashboard** shows four KPIs, the risk score distribution or transaction activity over time, and detection outcomes for labeled rows. Select **View queue** to filter alerts by risk level, search by transaction ID, and open transaction details. **Export alerts** downloads all rows that match the filters. If no scores meet the threshold, the queue shows the highest score and offers a threshold that flags at least one row.
+- **Dashboard** opens by default with model comparison. Choose a dataset, evaluation set, and feature profile, then select one or more registered model versions. Validation is the default. Rank the models by AP, AP lift, Recall@K, Precision@K, or Fraud Amount Recall@K. The 0.5% and 1% review budgets show the exact number of transactions in the top K. Expand **Fixed-threshold alerts** to see the registered threshold and alert count for each version.
+- **Fraud Overview** shows four KPIs, the risk score distribution or transaction activity over time, and detection outcomes for labeled rows. Select **View queue** to filter alerts by risk level, search by transaction ID, and open transaction details. **Export alerts** downloads all rows that match the filters. If no scores meet the threshold, the queue shows the highest score and offers a threshold that flags at least one row.
 - **Single Transaction Check** scores a new transaction or a sample row whose features you can edit.
 - **Batch Fraud Scan** scores an uploaded CSV or the active dataset and exports all rows with their scores, thresholds, and decisions.
 - **Model & Threshold Lab** compares models on the same dataset and shows how precision, recall, and F1 vary with the decision threshold.
@@ -119,11 +120,24 @@ The workspace dataset selector offers **Synthetic demo** and the train and valid
 
 Use **Batch Fraud Scan** to score UTF-8 CSV uploads. Provide one amount column named `Amount`, `amt`, `TransactionAmt`, or `amount` and any raw fields required by the selected model. The uploader excludes ground-truth columns named `Class`, `is_fraud`, `isFraud`, `label`, or `target` and keeps the threshold applied at submission for that scan. Labeled metrics and curves use train, validation, or synthetic data. Average precision (AP) and the curves require both classes. Amounts stay in source units. Transactions at or above the applied threshold enter the queue, and scores of 0.85 or higher have **Critical** priority.
 
-The model selector always includes **Pattern baseline · demo** and **Amount baseline · demo**. These rules calculate uncalibrated risk scores from transaction features.
+The scoring pages include **Pattern baseline · demo** and **Amount baseline · demo**. These rules calculate uncalibrated risk scores from transaction features.
 
 The workspace uses the [Core Engine](docs/Core-v0.1.1.md) to discover registered bundles under `artifacts/core-v0.1.1/registry` or the path in `AI4LIFE_REGISTRY`. Install `requirements-core.txt` for the registered model dependencies. The verified loader provides native train and validation partitions from available sources under `data/raw`. Select the native partition that matches the model's dataset. Core Engine validates bundle integrity, transforms native inputs and scores each request. Sparkov history bundles use earlier rows within an ordered scan. Use a Sparkov cold-start bundle for single transactions.
 
 Use `app.py` for the development workspace. The API demo in `dashboard/app.py` runs alongside the Core Engine HTTP server described in the [serving guide](docs/Core-v0.1.1.md).
+
+### Populate the dashboard comparison
+
+Run a Core experiment from a verified development source. For example, with the ULB CSV in place, the following command registers all five candidates and exports validation and in-sample training results.
+
+```powershell
+python -m pip install -r requirements-core.txt
+python -m scripts.train --dataset ulb --data data/raw/ulb/creditcard.csv --run-id ulb-comparison --models dummy logistic catboost isolation_forest lightgbm --report-training
+```
+
+The page reads `comparison.json` and its `data-manifest.json` from `experiments/core-v0.1.1/<dataset>/<run-id>/`, or from the root configured by `AI4LIFE_REPORTS`. A version appears when its bundle and report agree on the dataset, feature profile, and source. Models in a comparison share a development split and manifest. `--report-training` adds `training-comparison.json` for the same versions using thresholds set on validation. Reserve the holdout for offline evaluation.
+
+New Core runs include Precision–Recall points. Existing reports can still populate the ranking. Chronological fold results are optional. To include them, an experiment report can provide a top-level `folds` array in chronological order. Each entry has a `fold` label, the parent `evaluation_split`, the SHA-256 of its evaluation transaction IDs in `cohort_sha256`, and a `models` object keyed by Core candidate name. Each model row includes `model_version` and the metrics returned by Core `evaluate`. The chart aligns versions using the fold cohort identifiers. The default Core training command exports a single chronological validation evaluation.
 
 ## Prepare transaction datasets
 
