@@ -1,0 +1,248 @@
+{
+  "ieee-cis-native-v1": {
+    "negative": {
+      "transaction": {
+        "TransactionID": 123,
+        "TransactionDT": 10,
+        "TransactionAmt": 8,
+        "ProductCD": "W",
+        "card1": null,
+        "card2": null,
+        "card3": null,
+        "card5": null,
+        "addr1": null,
+        "addr2": null,
+        "card4": null,
+        "card6": null,
+        "P_emaildomain": null,
+        "R_emaildomain": null,
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null,
+        "M5": null,
+        "M6": null,
+        "M7": null,
+        "M8": null,
+        "M9": null,
+        "C1": null,
+        "C2": null,
+        "C3": null,
+        "C4": null,
+        "C5": null,
+        "C6": null,
+        "C7": null,
+        "C8": null,
+        "C9": null,
+        "C10": null,
+        "C11": null,
+        "C12": null,
+        "C13": null,
+        "C14": null,
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D10": null,
+        "D15": null
+      }
+    },
+    "positive": {
+      "transaction": {
+        "TransactionID": 24914,
+        "TransactionDT": 10,
+        "TransactionAmt": 596.5071985119503,
+        "ProductCD": "H",
+        "card1": null,
+        "card2": null,
+        "card3": null,
+        "card5": null,
+        "addr1": null,
+        "addr2": null,
+        "card4": "discover",
+        "card6": "credit",
+        "P_emaildomain": "yahoo.com",
+        "R_emaildomain": "hotmail.com",
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null,
+        "M5": null,
+        "M6": null,
+        "M7": null,
+        "M8": null,
+        "M9": null,
+        "C1": 10,
+        "C2": 50,
+        "C3": 0,
+        "C4": 50,
+        "C5": 1,
+        "C6": 1,
+        "C7": 2,
+        "C8": 50,
+        "C9": 3,
+        "C10": 5,
+        "C11": 2,
+        "C12": 1,
+        "C13": 1,
+        "C14": 0,
+        "D1": 0.0,
+        "D2": 3.0,
+        "D3": null,
+        "D4": 10.0,
+        "D10": 100.0,
+        "D15": 0.0
+      }
+    }
+  },
+  "sparkov-cold-v1": {
+    "negative": {
+      "transaction": {
+        "trans_num": "target",
+        "trans_date_trans_time": "2020-01-01 00:00:02",
+        "cc_num": "01234",
+        "merchant": "m",
+        "category": "food",
+        "amt": 8.0
+      }
+    },
+    "positive": {
+      "transaction": {
+        "trans_num": "synthetic-cold-2224",
+        "trans_date_trans_time": "2020-01-01 00:00:02",
+        "cc_num": "01234",
+        "merchant": "m",
+        "category": "grocery_pos",
+        "amt": 510.92212133689947
+      }
+    }
+  },
+  "sparkov-history-v2": {
+    "negative": {
+      "transaction": {
+        "trans_num": "target",
+        "trans_date_trans_time": "2020-01-01 00:00:02",
+        "cc_num": "01234",
+        "merchant": "m",
+        "category": "food",
+        "amt": 8.0
+      },
+      "history": [
+        {
+          "trans_num": "past",
+          "trans_date_trans_time": "2020-01-01 00:00:01",
+          "cc_num": "01234",
+          "merchant": "m",
+          "category": "food",
+          "amt": 8.0
+        }
+      ]
+    },
+    "positive": {
+      "transaction": {
+        "trans_num": "synthetic-history-570-3",
+        "trans_date_trans_time": "2020-01-01 00:38:03",
+        "cc_num": "synthetic-card-570",
+        "merchant": "synthetic-merchant-3",
+        "category": "grocery_pos",
+        "amt": 481.92227762632274
+      },
+      "history": [
+        {
+          "trans_num": "synthetic-history-570-0",
+          "trans_date_trans_time": "2020-01-01 00:38:00",
+          "cc_num": "synthetic-card-570",
+          "merchant": "synthetic-merchant-0",
+          "category": "misc_net",
+          "amt": 3.557330013578568
+        },
+        {
+          "trans_num": "synthetic-history-570-1",
+          "trans_date_trans_time": "2020-01-01 00:38:01",
+          "cc_num": "synthetic-card-570",
+          "merchant": "synthetic-merchant-1",
+          "category": "shopping_net",
+          "amt": 2.280873077479759
+        },
+        {
+          "trans_num": "synthetic-history-570-2",
+          "trans_date_trans_time": "2020-01-01 00:38:02",
+          "cc_num": "synthetic-card-570",
+          "merchant": "synthetic-merchant-2",
+          "category": "shopping_net",
+          "amt": 2.866530736207017
+        }
+      ]
+    }
+  },
+  "ulb-native-v1": {
+    "negative": {
+      "transaction": {
+        "V1": 0.1,
+        "V2": 0.1,
+        "V3": 0.1,
+        "V4": 0.1,
+        "V5": 0.1,
+        "V6": 0.1,
+        "V7": 0.1,
+        "V8": 0.1,
+        "V9": 0.1,
+        "V10": 0.1,
+        "V11": 0.1,
+        "V12": 0.1,
+        "V13": 0.1,
+        "V14": 0.1,
+        "V15": 0.1,
+        "V16": 0.1,
+        "V17": 0.1,
+        "V18": 0.1,
+        "V19": 0.1,
+        "V20": 0.1,
+        "V21": 0.1,
+        "V22": 0.1,
+        "V23": 0.1,
+        "V24": 0.1,
+        "V25": 0.1,
+        "V26": 0.1,
+        "V27": 0.1,
+        "V28": 0.1,
+        "Time": 2,
+        "Amount": 8
+      }
+    },
+    "positive": {
+      "transaction": {
+        "V1": -1.540805304332193,
+        "V2": -0.974985225273188,
+        "V3": -1.630401897688586,
+        "V4": 7.233971021743399,
+        "V5": 2.033211946181898,
+        "V6": -0.220365794717265,
+        "V7": -2.638111164412903,
+        "V8": -1.724133602155211,
+        "V9": 0.030667643518255,
+        "V10": -4.640347034913398,
+        "V11": 7.582783567321166,
+        "V12": -4.556914573789142,
+        "V13": 0.497947293743331,
+        "V14": -16.15264119157262,
+        "V15": 0.497074042484617,
+        "V16": -4.555753064790165,
+        "V17": -4.434090182328848,
+        "V18": -1.218403093447388,
+        "V19": -0.819900973781076,
+        "V20": -1.194445792465705,
+        "V21": -0.844945662359951,
+        "V22": -4.980739364058773,
+        "V23": -0.135224881374861,
+        "V24": -1.574676654108472,
+        "V25": -2.203064679259949,
+        "V26": 1.995883306670561,
+        "V27": 0.342175533529691,
+        "V28": 0.075543547766429,
+        "Time": 8018,
+        "Amount": 187.5830677028102
+      }
+    }
+  }
+}

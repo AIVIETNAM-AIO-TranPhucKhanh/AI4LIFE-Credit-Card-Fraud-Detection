@@ -8,10 +8,9 @@ import tempfile
 from pathlib import Path
 
 from src.models.registry import (
-    DEFAULT_REGISTRY,
     BundleError,
     ModelUnavailable,
-    Registry,
+    open_registry,
 )
 from src.pipeline.inference import (
     InputError,
@@ -65,8 +64,9 @@ def main(argv=None):
     parser.add_argument(
         "--registry",
         type=Path,
-        default=os.getenv("AI4LIFE_REGISTRY", DEFAULT_REGISTRY),
+        help="Registry directory (or AI4LIFE_REGISTRY).",
     )
+    parser.add_argument("--frozen", action="store_true", default=None)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("models", help="List available local bundles.")
     for name in ("single", "batch", "replay"):
@@ -90,8 +90,8 @@ def main(argv=None):
             command.add_argument("--output", type=Path, required=True)
             command.add_argument("--chunk-size", type=int, default=4096)
     args = parser.parse_args(argv)
-    registry = Registry(args.registry)
     try:
+        registry = open_registry(args.registry, frozen=args.frozen)
         if args.command == "models":
             result = registry.list_models()
         else:

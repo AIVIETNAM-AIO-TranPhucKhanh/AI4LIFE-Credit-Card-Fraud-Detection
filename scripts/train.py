@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from src.evaluation.core import DEFAULT_REPORTS
 from src.models.registry import DEFAULT_REGISTRY
 from src.training.core import (
     AMOUNT_FIELDS,
@@ -16,7 +17,12 @@ from src.training.core import (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=tuple(AMOUNT_FIELDS), required=True)
-    parser.add_argument("--data", type=Path, required=True, help="Native raw CSV")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--catalog", type=Path, help="Custodian-pinned development catalog"
+    )
+    source.add_argument("--data", type=Path, help="Historical verified source")
+    parser.add_argument("--catalog-sha256", help="Externally trusted catalog pin")
     parser.add_argument(
         "--run-id", required=True, help="New local experiment identifier"
     )
@@ -24,7 +30,12 @@ def main():
         "--models", "--model", nargs="+", choices=CANDIDATES, default=DEFAULT_CANDIDATES
     )
     parser.add_argument("--registry", type=Path, default=Path(DEFAULT_REGISTRY))
-    parser.add_argument("--reports", type=Path, default=Path("experiments/core-v0.1.1"))
+    parser.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
+    parser.add_argument(
+        "--report-training",
+        action="store_true",
+        help="Also report in-sample metrics at validation thresholds",
+    )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument(
         "--cold",
@@ -32,15 +43,19 @@ def main():
         help="Fit Sparkov using transaction-only predictors",
     )
     args = parser.parse_args()
+    if (args.catalog is None) != (args.catalog_sha256 is None):
+        parser.error("--catalog and --catalog-sha256 must be supplied together")
     result = train(
         args.dataset,
-        args.data,
+        args.catalog or args.data,
         args.run_id,
         args.registry,
         args.reports,
         args.models,
         args.config,
         cold=args.cold,
+        catalog_sha256=args.catalog_sha256,
+        report_training=args.report_training,
     )
     print(
         f"Selected {result['winner']}; comparison: "

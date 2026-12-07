@@ -1,8 +1,7 @@
 """Loopback scoring API. State is scoped to a single request."""
 
 import io
-import os
-from pathlib import Path
+import logging
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,10 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from src.models.registry import (
-    DEFAULT_REGISTRY,
     BundleError,
     ModelUnavailable,
-    Registry,
+    open_registry,
 )
 from src.pipeline.inference import (
     InputError,
@@ -25,6 +23,8 @@ from src.pipeline.inference import (
     replay_clock,
     scoring_session,
 )
+
+_LOG = logging.getLogger(__name__)
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 1000
@@ -108,11 +108,7 @@ def request_spec(schema):
 
 
 def create_app(registry=None):
-    registry = (
-        registry
-        if registry is not None
-        else Registry(Path(os.getenv("AI4LIFE_REGISTRY", DEFAULT_REGISTRY)))
-    )
+    registry = registry if registry is not None else open_registry()
     app = FastAPI(
         title="AI4LIFE Core Engine",
         version="0.1.1",
@@ -145,6 +141,7 @@ def create_app(registry=None):
 
     @app.exception_handler(BundleError)
     async def invalid_bundle(request, exc):
+        _LOG.warning("Registry bundle failed validation")
         return JSONResponse(
             {"detail": "Model bundle failed validation."}, status_code=503
         )

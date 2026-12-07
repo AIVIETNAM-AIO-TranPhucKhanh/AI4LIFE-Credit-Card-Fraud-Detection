@@ -7,8 +7,11 @@ import pandas as pd
 import pytest
 
 from src.preprocessing.ieee_cis import load_ieee_cis
+from src.preprocessing.legacy_training_data import (
+    load_training_splits,
+    write_training_splits,
+)
 from src.preprocessing.sparkov import load_sparkov
-from src.preprocessing.training_data import load_training_splits, write_training_splits
 from src.preprocessing.ulb import load_ulb
 
 ULB_HEADER = ("Time", "V1", "Amount", "Class")

@@ -1,0 +1,11 @@
+{
+  "dataset": "synthetic",
+  "feature_profile": "demo-c0",
+  "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "model_name": "logistic",
+  "model_version": "demo-logistic",
+  "cohort": "synthetic-validation",
+  "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "min_alerts": 1,
+  "min_fraud_cases": 1
+}

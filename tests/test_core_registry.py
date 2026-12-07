@@ -93,3 +93,17 @@ def test_concurrent_publication_is_complete(tmp_path):
     with ThreadPoolExecutor(2) as pool:
         assert sum(pool.map(lambda _: publish(), range(2))) == 1
     assert Registry(tmp_path).load("ulb", "v1")[0]["dataset"] == "ulb"
+
+
+def test_artifact_listing_verifies_checksum_without_loading(tmp_path, monkeypatch):
+    registry = Registry(tmp_path)
+    metadata, model = fixture_bundle()
+    row = registry.publish(metadata, model)
+    monkeypatch.setattr(
+        "src.models.registry.joblib.load", lambda *a: pytest.fail("listing deserialized an estimator"),
+    )
+    assert registry.list_models(verify_artifacts=True)[0]["artifact_sha256"] == row["artifact_sha256"]
+    artifact = tmp_path / "ulb" / row["model_version"] / "estimator.joblib"
+    artifact.write_bytes(b"changed synthetic bundle")
+    assert len(registry.list_models()) == 1
+    assert registry.list_models(verify_artifacts=True) == []

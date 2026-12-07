@@ -20,6 +20,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 from threadpoolctl import threadpool_limits
 
 from src.evaluation.core import evaluate, select_threshold
+from src.evaluation.report_contract import scored_model
 from src.features.native import (
     CATEGORICAL,
     RAW_FIELDS,
@@ -32,6 +33,7 @@ from src.models.anomaly import GenuineIsolationForest
 from src.models.lightgbm_input import category_frame
 from src.models.registry import Registry
 from src.models.scoring import risk_scores
+from src.preprocessing.catalog import load_catalog_development
 from src.preprocessing.development import load_development
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config/core-models.json"
@@ -55,10 +57,18 @@ def environment(extra_packages=()):
         "threadpoolctl",
         *extra_packages,
     )
+    versions = {}
+    for name in names:
+        try:
+            versions[name] = packages.version(name)
+        except packages.PackageNotFoundError:
+            if name != "xgboost":
+                raise
+            versions["xgboost-cpu"] = packages.version("xgboost-cpu")
     return {
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "packages": {name: packages.version(name) for name in names},
+        "packages": versions,
     }
 
 
@@ -151,6 +161,8 @@ def train(
     config_path=DEFAULT_CONFIG,
     *,
     cold=False,
+    catalog_sha256=None,
+    report_training=False,
 ):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,65}", run_id):
         raise ValueError(
@@ -176,12 +188,16 @@ def train(
     )
     config = json.loads(Path(config_path).read_text())
     registry = Registry(Path(registry_root))
+    registry.require_writable(dataset)
     run = Path(reports_root) / dataset / run_id
     # Reserving the run directory prevents reusing a partially completed experiment.
     run.mkdir(parents=True, exist_ok=False)
-    train_raw, valid_raw, y_train, y_valid, manifest = load_development(
-        dataset, Path(path)
+    cohort = (
+        load_catalog_development(dataset, path, catalog_sha256)
+        if catalog_sha256 is not None
+        else load_development(dataset, Path(path))
     )
+    train_raw, valid_raw, y_train, y_valid, manifest = cohort
     for labels in (y_train, y_valid):
         if not np.array_equal(np.unique(labels), [0, 1]):
             raise ValueError(
@@ -190,6 +206,9 @@ def train(
     write_new_json(run / "data-manifest.json", manifest)
     session = FeatureSession(dataset, sparkov_history=not cold)
     X = session.transform(train_raw)
+    if report_training:
+        train_ids = transaction_ids(dataset, train_raw)
+        train_amount = train_raw[AMOUNT_FIELDS[dataset]].to_numpy()
     del train_raw
     X_valid = session.transform(valid_raw)
     del session
@@ -201,6 +220,7 @@ def train(
     del valid_raw
     versions = environment(("lightgbm",) if "lightgbm" in models else ())
     comparison = {}
+    training_comparison = {}
     with threadpool_limits(limits=config["threads"]):
         for name in models:
             estimator = make_model(name, names, CATEGORICAL[dataset], config)
@@ -211,7 +231,9 @@ def train(
                 seconds = perf_counter() - start
                 scores = risk_scores(estimator, X_valid)
             threshold = float(select_threshold(scores, config["operating_budget"]))
-            evaluation = evaluate(y_valid, scores, amount, ids, threshold)
+            evaluation = evaluate(
+                y_valid, scores, amount, ids, threshold, include_curve=True
+            )
             evaluation.update(
                 cohort=manifest.get("validation_cohort", "full"),
                 context=context,
@@ -238,9 +260,20 @@ def train(
                 "data_fingerprint": manifest["source_sha256"],
                 "environment": versions,
             }
-            registry.publish(bundle, estimator)
-            comparison[name] = {"model_version": version, **evaluation}
+            published = registry.publish(bundle, estimator)
+            comparison[name] = scored_model(published, evaluation)
             write_new_json(run / f"{name}.json", comparison[name])
+            if report_training:
+                in_sample = evaluate(
+                    y_train,
+                    risk_scores(estimator, X),
+                    train_amount,
+                    train_ids,
+                    threshold,
+                    include_curve=True,
+                )
+                in_sample.update(cohort="full", context="in-sample training")
+                training_comparison[name] = scored_model(published, in_sample)
             print(
                 f"{dataset}/{name} AP={evaluation['average_precision']:.6f} "
                 f"fit={seconds:.2f}s",
@@ -270,6 +303,19 @@ def train(
         "config": config,
         "environment": versions,
     }
+    if report_training:
+        training_summary = {
+            key: summary[key]
+            for key in (
+                "dataset",
+                "run_id",
+                "feature_profile",
+                "holdout",
+                "manifest_sha256",
+            )
+        }
+        training_summary.update(evaluation_split="train", models=training_comparison)
+        write_new_json(run / "training-comparison.json", training_summary)
     write_new_json(run / "comparison.json", summary)
     registry.set_default(dataset, comparison[winner]["model_version"])
     return summary
