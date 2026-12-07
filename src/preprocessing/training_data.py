@@ -27,7 +27,7 @@ DATASETS = tuple(SOURCE_FILES)
 SPLIT_NAMES = ("train", "val", "test")
 SPLIT_FILES = tuple(f"{name}.csv" for name in SPLIT_NAMES)
 MANIFEST_FILE = "manifest.json"
-SPLIT_VERSION = 2
+SPLIT_VERSION = 3
 TIME_COLUMN = "time_seconds"
 LABEL_COLUMN = "is_fraud"
 SHARED_FEATURES = ("amount",)
@@ -61,7 +61,7 @@ def _ordered_frame(source: pd.DataFrame, columns: list[str], schema: str) -> pd.
         frame = common
 
     if not frame[TIME_COLUMN].is_monotonic_increasing:
-        frame.sort_values(TIME_COLUMN, kind="stable", ignore_index=True, inplace=True)
+        frame = frame.sort_values(TIME_COLUMN, kind="stable", ignore_index=True)
     return frame
 
 def _fraction_cuts(frame: pd.DataFrame, fractions: tuple[float, float]) -> tuple[int, ...]:
@@ -80,6 +80,17 @@ def _fraction_cuts(frame: pd.DataFrame, fractions: tuple[float, float]) -> tuple
         cuts.append(int(candidates[nearest]))
         first_available += nearest + 1
     return tuple(cuts)
+
+def ulb_cuts(times):
+    """Preserve the audited KAN-4 cuts and keep equal clocks in the later window."""
+    n = len(times)
+    if not n or times[0] < 0 or np.any(times[1:] < times[:-1]):
+        raise ValueError("ULB requires nonnegative sorted timestamps")
+    train, valid = (int(np.searchsorted(times, times[n * pct // 100])) for pct in (60, 80))
+    if not 0 < train < valid < n:
+        raise ValueError("ULB needs distinct, nonempty chronological windows")
+    return train, valid
+
 
 def _slice_splits(frame: pd.DataFrame, cuts: tuple[int, ...]) -> tuple[pd.DataFrame, ...]:
     positions = (0, *cuts, len(frame))
@@ -124,7 +135,6 @@ def _training_splits(
     if dataset == "ulb":
         columns = ["Time", "Amount", "Class"]
         source = load_ulb(data_dir, columns=columns if schema == "shared" else None)
-        fractions = (0.60, 0.80)
     elif dataset == "ieee-cis":
         columns = [IEEE_TIME, "TransactionAmt", IEEE_LABEL]
         if schema == "shared":
@@ -137,7 +147,7 @@ def _training_splits(
         raise ValueError(f"Unknown dataset: {dataset}")
 
     frame = _ordered_frame(source, columns, schema)
-    cuts = _fraction_cuts(frame, fractions)
+    cuts = ulb_cuts(frame[TIME_COLUMN].to_numpy()) if dataset == "ulb" else _fraction_cuts(frame, fractions)
     origin = frame[TIME_COLUMN].iat[0]
     frame[TIME_COLUMN] = frame[TIME_COLUMN] - origin
     return dict(zip(SPLIT_NAMES, _slice_splits(frame, cuts), strict=True)), float(origin)

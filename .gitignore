@@ -9,3 +9,21 @@ __pycache__/
 !/data/raw/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
+
+# Local engine runs and private inputs
+/artifacts/
+/experiments/
+/outputs/
+/.venv*/
+/catboost_info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env.*
+!.env.example
+kaggle.json
+*.joblib
+*.pkl
+*.log

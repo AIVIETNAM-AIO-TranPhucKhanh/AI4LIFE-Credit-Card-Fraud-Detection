@@ -26,3 +26,9 @@ ruff
 # Tải dữ liệu từ Hugging Face
 huggingface_hub
 datasets
+
+# Core HTTP service and integration tests
+fastapi
+pydantic>=2
+uvicorn
+httpx

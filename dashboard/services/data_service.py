@@ -66,6 +66,9 @@ def _cutoffs(manifest: Path, dataset: str) -> tuple[float, float]:
             raise ValueError
     except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
         raise ValueError("The split manifest needs valid validation and holdout boundaries.") from error
+    # Ranh giới holdout ULB đổi theo phiên bản chia. Tập validation cũ có thể chứa dòng holdout mới.
+    if dataset == "ulb" and metadata.get("split_version") != training_data.SPLIT_VERSION:
+        raise ValueError("Regenerate the shared ULB splits with the current chronological policy.")
     return validation, holdout
 
 
@@ -144,10 +147,12 @@ def _read(source: Path | TextIOWrapper, *, include_labels: bool = True) -> tuple
     id_types = dict.fromkeys((*IDS, sparkov.CARD_COLUMN, "zip"), "string")
     labels = {name.casefold() for name in LABELS}
     usecols = None if include_labels else lambda name: name.strip().casefold() not in labels
+    # CSV của Core giữ nguyên chuỗi đầu vào. Chỉ chuyển các cột số khi kiểm tra hoặc tạo đặc trưng.
+    dtypes = id_types if include_labels else "string"
     return validate(
         pd.read_csv(
             source,
-            dtype=id_types,
+            dtype=dtypes,
             low_memory=False,
             encoding="utf-8-sig",
             usecols=usecols,

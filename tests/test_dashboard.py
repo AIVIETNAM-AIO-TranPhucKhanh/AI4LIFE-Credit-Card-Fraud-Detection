@@ -2,7 +2,7 @@
 import json
 from dataclasses import replace
 from hashlib import sha256
-from io import BytesIO
+from io import BytesIO, StringIO
 
 import numpy as np
 import pandas as pd
@@ -39,9 +39,10 @@ from dashboard.ui import pages
 
 
 def _split_directory(data_dir):
-    directory = data_dir / "processed" / "training" / "ulb" / "v2-fixture"
+    version = data_service.training_data.SPLIT_VERSION
+    directory = data_dir / "processed" / "training" / "ulb" / f"v{version}-fixture"
     directory.mkdir(parents=True)
-    manifest = {"dataset": "ulb", "cutoffs_seconds": {"val": 20, "test": 40}}
+    manifest = {"dataset": "ulb", "split_version": version, "cutoffs_seconds": {"val": 20, "test": 40}}
     (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return directory
 
@@ -112,6 +113,28 @@ def test_upload_discards_labels_and_cannot_evaluate_even_when_renamed():
         assert summary["average_precision"] is None and summary["f1"] is None
         assert len(labeled_scores(dataset, scores)[0]) == 0
     assert b"Class" not in scored_csv(source, scores, 0.5, PATTERN)
+
+
+def test_sparkov_upload_preserves_numeric_looking_core_tokens():
+    text = (
+        "trans_num,trans_date_trans_time,cc_num,merchant,category,amt\n"
+        "0001,2020-01-01 00:00:00,0009,0012,007,12.50\n"
+    )
+    uploaded = open_upload("transactions.csv", text.encode()).frame
+    assert uploaded.loc[0, ["trans_num", "cc_num", "merchant", "category"]].tolist() == [
+        "0001",
+        "0009",
+        "0012",
+        "007",
+    ]
+
+    inference = pytest.importorskip("src.pipeline.inference")
+    native = pytest.importorskip("src.features.native")
+    expected = next(inference.csv_chunks(StringIO(text), 1))
+    pd.testing.assert_frame_equal(
+        native.FeatureSession("sparkov", sparkov_history=False).transform(uploaded),
+        native.FeatureSession("sparkov", sparkov_history=False).transform(expected),
+    )
 
 
 def test_invalid_inputs():
@@ -227,6 +250,25 @@ def test_core_native_catalog_uses_verified_development_rows(tmp_path, monkeypatc
     validation = open_local("Validation", sources["ULB · Validation (Core native)"])
     assert validation.frame["Time"].tolist() == [12, 13, 14, 15]
     assert validation.frame["label"].tolist() == [0, 1, 0, 1]
+
+
+def test_legacy_ulb_validation_is_hidden_after_holdout_boundary_changes(tmp_path, monkeypatch):
+    monkeypatch.setattr(data_service.training_data, "SPLIT_VERSION", 3)
+    current = _split_directory(tmp_path)
+    (current / "val.csv").write_text("time_seconds,amount,is_fraud\n39,100,0\n", encoding="utf-8")
+    legacy = current.with_name("v2-legacy")
+    legacy.mkdir()
+    (legacy / "manifest.json").write_text(
+        json.dumps({"dataset": "ulb", "split_version": 2, "cutoffs_seconds": {"val": 20, "test": 41}}),
+        encoding="utf-8",
+    )
+    # Dòng ở mốc 40 thuộc validation cũ và nằm trong holdout theo mốc hiện tại.
+    (legacy / "val.csv").write_text("time_seconds,amount,is_fraud\n40,100,1\n", encoding="utf-8")
+    assert [source.path for source in data_service.dataset_catalog(tmp_path).values()] == [
+        current / "val.csv"
+    ]
+    with pytest.raises(ValueError, match="Regenerate the shared ULB splits"):
+        open_local("Legacy validation", DevelopmentSource(legacy / "val.csv", "ulb", "val"))
 
 
 def test_batch_upload_uses_submitted_threshold(monkeypatch):

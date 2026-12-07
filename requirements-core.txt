@@ -1,0 +1,15 @@
+# Core Engine v0.1 tested on Python 3.11. Use requirements-dashboard.txt for the optional UI.
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+scikit-learn==1.9.1
+catboost==1.2.10
+joblib==1.6.0
+threadpoolctl==3.8.0
+fastapi==0.165.0
+pydantic==2.14.4
+uvicorn==0.54.0
+httpx==0.28.1
+pytest==9.2.0
+ruff==0.17.6
+lightgbm==4.7.0
