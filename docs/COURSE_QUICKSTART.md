@@ -83,9 +83,9 @@ Mở `http://127.0.0.1:8501`. Chọn `ulb`, `course-demo-logistic` và `Single t
 ## Đọc tiếp
 
 - Bảng [model version và feature profile](../README.md) mô tả bốn bundle R1. Sparkov Cold dùng từng giao dịch. Sparkov History yêu cầu các sự kiện trước giao dịch đích hoặc replay theo thứ tự. IEEE-CIS dùng bảng transaction. Quy trình truy cập bundle nằm trong [Model Registry Guide](MODEL_REGISTRY_GUIDE.md).
-- Thực hành trong [notebook synthetic](../notebooks/01-synthetic-core.ipynb) với Jupyter từ research lock. Source cũng có mã replay notebook nghiên cứu. Để mở notebook và chạy aggregate replay, cần archive riêng, quyền truy cập và research environment theo [Reproducibility Guide](REPRODUCIBILITY_GUIDE.md). Bài thực hành trên chạy bằng test lock.
+- Mở [notebook synthetic](../notebooks/01-synthetic-core.ipynb) bằng Jupyter hoặc chạy `python -m verification.verify_course_notebook` trong môi trường test lock. Các [notebook nghiên cứu 03–13](../notebooks/research/README.md) chạy với dữ liệu giả lập và bảng aggregate trong checkout này. Việc khôi phục notebook gốc, output lịch sử và bundle fitted theo [Reproducibility Guide](REPRODUCIBILITY_GUIDE.md) cần quyền riêng.
 - Xem [Changelog](../CHANGELOG.md) cho lịch sử source candidate. [Known Limitations](KNOWN_LIMITATIONS.md) ghi phạm vi retrospective development, yêu cầu về artifact và production readiness. Linux AMD64 từng ghi nhận digest score Sparkov Cold khác khi đối chiếu với frozen reference. Chênh lệch này nằm ngoài phạm vi ULB synthetic của bài thực hành.
 
 ## Dashboard tích hợp của nhóm
 
-Sau khi tích hợp #17, `python -m streamlit run app.py --server.address 127.0.0.1` mở trang Model Comparison. Dùng cùng `AI4LIFE_REGISTRY` với core và cấu hình được cấp quyền theo [hướng dẫn tích hợp](INTEGRATION_HANDOFF.md). Dashboard qua loopback ở phần 4 phù hợp cho bài synthetic từ đầu đến cuối.
+Chạy `python -m streamlit run app.py --server.address 127.0.0.1` để mở trang Model Comparison. Dùng cùng `AI4LIFE_REGISTRY` với core và cấu hình được cấp quyền theo [hướng dẫn tích hợp](INTEGRATION_HANDOFF.md). Dashboard qua loopback ở phần 4 phù hợp cho bài synthetic từ đầu đến cuối.
