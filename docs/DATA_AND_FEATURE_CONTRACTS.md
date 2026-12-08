@@ -7,7 +7,7 @@
 | Sparkov History | Cùng native raw, 19 predictors với 12 rolling/merchant history features | Cùng thẻ, state strictly earlier clock, equal-clock events không thấy nhau. Nondecreasing replay, reject duplicate ID. |
 | IEEE-CIS | TransactionID/DT/Amt, ProductCD, card/address/email codes, C/D/M. 62 predictors đúng thứ tự metadata | Numeric nullable measures có missing flags; ProductCD bắt buộc. Transaction-only. Label development `isFraud`. |
 
-Xem `GET /models` cho `raw_fields` runtime và Feature Dictionary của Evidence Base Extension trong `handover/` cho số thứ tự, availability và leakage risks. Unseen category hợp lệ theo schema được adapter tiếp nhận khi phù hợp; đây là quy tắc xử lý input chứ không cam kết calibration khi drift.
+Xem `GET /models` và [Inference Contract](INFERENCE_CONTRACT.md) để lấy danh sách trường và yêu cầu lịch sử. Tài liệu [manifest v3](Dataset-manifest.md) mô tả schema và thời gian của dữ liệu nhóm. Unseen category hợp lệ theo schema được adapter tiếp nhận khi phù hợp; đây là quy tắc xử lý input chứ không cam kết calibration khi drift.
 
 ## Development catalog
 

@@ -66,7 +66,7 @@ Policy gate dùng `--criteria` có profile, version, artifact, cohort và floors
 
 - [Architecture](docs/ARCHITECTURE.md), [Data and Feature Contracts](docs/DATA_AND_FEATURE_CONTRACTS.md), [Registry](docs/MODEL_REGISTRY_GUIDE.md), [Inference](docs/INFERENCE_CONTRACT.md).
 - [Integration Handoff](docs/INTEGRATION_HANDOFF.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md) và [Changelog](CHANGELOG.md).
-- Trong workspace bàn giao, mở `handover/README.md` để xem hồ sơ kiểm chứng và source allowlist. Thư mục evidence nội bộ được giữ ngoài source tree chia sẻ.
+- Đọc [Nguồn và phạm vi phân phối](docs/ATTRIBUTION.md) để xác định tài liệu, nguồn dữ liệu và quyền truy cập cần thiết.
 
 ## Repository cho bài nộp
 
@@ -75,3 +75,7 @@ Policy gate dùng `--criteria` có profile, version, artifact, cohort và floors
 - `notebooks/` có bài thực hành synthetic. `tests/` và `.github/workflows/ci.yml` kiểm hợp đồng.
 
 Đóng góp theo các PR Data Pipeline #12, CI #13, Visualization #14, Core #15 và Dashboard #17. Xem phần quyền truy cập dữ liệu trước khi dùng benchmark.
+
+## Nghiên cứu development
+
+[Notebook phân tích](notebooks/research/README.md) và [mã, giao thức và aggregate R2](research/r2/README.md). Số liệu là kết quả development. Real-data replay sử dụng inputs do custodian cấp.

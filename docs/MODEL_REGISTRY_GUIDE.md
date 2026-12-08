@@ -14,7 +14,7 @@ python3.11 "$RESTORED/payload/tools/verify_payload.py" "$RESTORED"
 ```
 
 3. Nạp bốn release identifiers từ source pin [frozen-release.json](../config/frozen-release.json). `AI4LIFE_FROZEN_RELEASE=1` yêu cầu explicit root và explicit version. Có thể dùng `--frozen --registry PATH` ở CLI. Đặt filesystem/mount chỉ đọc khi khả dụng. RC kiểm metadata digest từ code pin, checksum local, estimator bytes trên descriptor được load, contract fields và threshold bits. Kiểm model theo `python -m verification.verify_frozen --restored "$RESTORED"`.
-4. Private Linux/macos runtime có thể dùng ABI khác dù cùng package version; kiểm score fingerprint và parity để chứng minh phạm vi. Đối chiếu regression report trong `handover/` của workspace được bàn giao.
+4. Private Linux/macos runtime có thể dùng ABI khác dù cùng package version; kiểm score fingerprint và parity để chứng minh phạm vi. Đối chiếu [Giới hạn](KNOWN_LIMITATIONS.md) và biên bản verification do custodian cấp khi phục hồi archive.
 
 ## Hai loại registry dùng tới
 

@@ -15,4 +15,4 @@
 - Tách dependency layers, pin closure theo platform và ghi rõ XGBoost CPU trên Linux x86_64. Đưa lookup đường dẫn lịch sử ra cấu hình môi trường và thêm notebook replay tool chỉ dùng aggregate.
 - Nối evidence extension, source migration map và bộ prompt cho năm sản phẩm sau. Giữ frozen metrics/experiment IDs tại tham chiếu khoa học gốc.
 
-Đây là bản local RC để team review. Bản workspace kèm source migration map và regression report trong `handover/`.
+RC1 được dựng để team review. Xem [hợp đồng tích hợp trong source](docs/INTEGRATION_HANDOFF.md).

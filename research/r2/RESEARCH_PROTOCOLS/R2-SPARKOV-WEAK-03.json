@@ -1,0 +1,32 @@
+{
+  "protocol_id": "R2-SPARKOV-WEAK-03",
+  "registered_utc": "2026-12-07T22:33:13.827859+00:00",
+  "parent_protocol": "R2-SPARKOV-CHRONO-01",
+  "parent_sha256": "cfb9c83d6ce6597cafdf2c9db9f262d8349bf9e510131c32b80792d4819d7bca",
+  "research_question": "Does a deviation-loss neural network outperform a balanced pseudo-negative LightGBM under the same scarce confirmed-positive masks? Does either justify expansion past a one-week feasibility pilot?",
+  "basis": [
+    "https://doi.org/10.1145/3292500.3330871",
+    "https://doi.org/10.1016/j.frl.2025.109190"
+  ],
+  "cohort": "fourth evaluation week of registered development benchmark; same train and policy eligibility, same temporal 7 predictors. Fit preprocessing on all train x without y. No calibration labels.",
+  "information": "simulate uniformly revealed 1% or 10% of all train positives using three nested random masks (seeds 907,1907,2907); remaining training rows unlabeled including hidden fraud. Targets available to learners are revealed positive or unlabeled only. Oracle-clean negatives prohibited. 0% baseline IsolationForest fit all train; 100% supervised fixed15 AP read from matched main experiment as context.",
+  "configs": {
+    "deviation": "adapted small MLP input\u219232 ReLU\u21921 raw score, CPU Adam lr .001, 200 batches of 256, 128 positive and 128 unlabeled sampled with replacement; fixed normal reference size 5000, z-normalize raw score with reference mean/SD, mean abs(z) on unlabeled and relu(5-z) on labeled. Balanced batches. New adaptation, not exact publication replication.",
+    "tree": "90 trees, 15 leaves, .08 learning rate, min_child_samples 50, balanced class weights over observed positives/unlabeled; full unfiltered training features.",
+    "iforest": "100 trees, max_samples 256, seed 23127, two threads; rank by negative score_samples."
+  },
+  "metrics": "AP primary, ROC AUC, precision/recall@floor(0.005*n), recall/precision/FP after threshold from top 0.5% of entire unlabeled policy block, without policy labels. Whole ties excluded at budget boundary. No probability or probability calibration claims for anomaly scores. Report per-mask counts and seed variability; one fold sufficient only for feasibility.",
+  "expansion_rule": "At both label fractions, deviation model needs >=.02 absolute mean AP uplift over weak tree and wins in >=2/3 paired masks for each. Otherwise stop current neural configuration, no family-wide rejection. No statistical tests across seeds.",
+  "budget": {
+    "max_threads": 2,
+    "max_rss_gib": 6,
+    "wall_minutes": 5,
+    "devnet_fits": 6,
+    "tree_fits": 6,
+    "iforest_fits": 1,
+    "cloud": 0,
+    "disk_mb": 120
+  },
+  "seed_for_models": 23127,
+  "recovery": "per-mask completed outputs with checksums; neural checkpoint every 50 optimizer steps with RNG/optimizer/model/feature identity. No early stopping or scheduler."
+}
