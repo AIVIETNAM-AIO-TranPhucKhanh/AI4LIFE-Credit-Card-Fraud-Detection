@@ -33,6 +33,8 @@ def validation_report(
     as_comparison=False,
     with_manifest=False,
 ):
+    if with_manifest and catalog_sha256 is None:
+        raise ValueError("Dashboard export requires a pinned development catalog")
     meta, model = open_registry(registry, frozen=frozen).load(
         dataset, version, cold=cold
     )
@@ -42,8 +44,17 @@ def validation_report(
         else load_development(dataset, path, ulb_cohort=ulb_cohort)
     )
     train, valid, _, target, manifest = cohort
-    if meta["data_fingerprint"] != manifest["source_sha256"]:
+    if (
+        meta["data_fingerprint"] != manifest["source_sha256"]
+        or (
+            meta.get("catalog_sha256") is not None
+            and meta["catalog_sha256"] != manifest.get("catalog_sha256")
+        )
+    ):
         raise ValueError("Evaluation source differs from the fitted bundle's source")
+    cohort_name = manifest.get("validation_cohort", "full")
+    if with_manifest and cohort_name != meta["evaluation"].get("cohort", "full"):
+        raise ValueError("Dashboard export requires the registered validation cohort")
     cold_profile = meta["feature_profile"] == SPARKOV_COLD_PROFILE
     session = FeatureSession(dataset, sparkov_history=not cold_profile)
     if dataset == "sparkov" and not cold_profile:
@@ -56,10 +67,15 @@ def validation_report(
     scores = risk_scores(model, features)
     amount = valid[AMOUNT_FIELDS[dataset]]
     measured = evaluate(
-        target, scores, amount, transaction_ids(dataset, valid), meta["threshold"]
+        target,
+        scores,
+        amount,
+        transaction_ids(dataset, valid),
+        meta["threshold"],
+        include_curve=as_comparison or with_manifest,
     )
     if as_comparison or with_manifest:
-        measured["cohort"] = manifest.get("validation_cohort", "full")
+        measured["cohort"] = cohort_name
         report = comparison_report(
             meta,
             scored_model(
@@ -72,7 +88,7 @@ def validation_report(
         "dataset": dataset,
         "model_version": meta["model_version"],
         "evaluation_split": "validation",
-        "cohort": manifest.get("validation_cohort", "full"),
+        "cohort": cohort_name,
         "source_sha256": manifest["source_sha256"],
         "evaluation": measured,
     }
@@ -127,6 +143,8 @@ def main():
     args = parser.parse_args()
     if (args.catalog is None) != (args.catalog_sha256 is None):
         parser.error("--catalog and --catalog-sha256 must be supplied together")
+    if args.dashboard_reports is not None and args.catalog is None:
+        parser.error("--dashboard-reports requires a pinned development catalog")
     result = validation_report(
         args.dataset,
         args.catalog or args.data,

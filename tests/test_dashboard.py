@@ -234,14 +234,20 @@ def test_malformed_catalog_config_keeps_synthetic_scoring_available(monkeypatch,
 
 def test_invalid_catalog_entry_does_not_block_a_valid_approved_entry(tmp_path, monkeypatch):
     approved = _pin(monkeypatch, _standard_fixture(tmp_path))
-    monkeypatch.setenv("AI4LIFE_DEVELOPMENT_CATALOGS", json.dumps([{}, approved]))
+    wrong_pin = {**approved, "sha256": "0" * 64}
+    monkeypatch.setenv("AI4LIFE_DEVELOPMENT_CATALOGS", json.dumps([{}, wrong_pin, approved]))
     sources = data_service.dataset_catalog(tmp_path)
     assert len(sources) == 2
     assert all(open_local(name, source).allows_evaluation for name, source in sources.items())
 
 
 def test_catalog_excludes_holdout_and_unverified_samples(tmp_path, monkeypatch):
-    manifest = _standard_fixture(tmp_path)
+    manifest = _standard_fixture(tmp_path / "processed" / "training" / "ulb" / "v3-fixture")
+    raw = tmp_path / "raw" / "ulb" / "creditcard.csv"
+    raw.parent.mkdir(parents=True)
+    raw.write_text("Time,Amount,Class\n86400,50,1\n", encoding="utf-8")
+    monkeypatch.delenv("AI4LIFE_DEVELOPMENT_CATALOGS", raising=False)
+    assert not data_service.dataset_catalog(tmp_path)
     _pin(monkeypatch, manifest)
     sources = data_service.dataset_catalog(tmp_path)
     assert {source.split for source in sources.values()} == {"train", "val"}
@@ -253,6 +259,15 @@ def test_catalog_excludes_holdout_and_unverified_samples(tmp_path, monkeypatch):
         open_local("Outside", replace(validation, path=tmp_path / "not-approved.json"))
     manifest.with_name("val.csv").write_text("synthetic renamed reserved file")
     with pytest.raises(ValueError, match="checksum mismatch"):
+        open_local("Validation", validation)
+
+
+def test_catalog_refuses_a_hardlinked_development_projection(tmp_path, monkeypatch):
+    manifest = _standard_fixture(tmp_path)
+    _pin(monkeypatch, manifest)
+    validation = next(source for source in data_service.dataset_catalog().values() if source.split == "val")
+    (manifest.parent / "alias.csv").hardlink_to(manifest.with_name("val.csv"))
+    with pytest.raises(ValueError, match="unaliased"):
         open_local("Validation", validation)
 
 

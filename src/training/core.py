@@ -138,17 +138,15 @@ def latency(model, features):
 
 
 def write_new_json(path, value):
-    """Write without clobbering previous evidence or leaving partial final files."""
+    """Công bố JSON hoàn chỉnh mà không ghi đè báo cáo đã có."""
     path = Path(path)
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
-        temp_path = Path(tmp.name)
-        try:
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".report-") as stage:
+        temp_path = Path(stage) / "report.json"
+        with temp_path.open("w", encoding="utf-8") as tmp:
             json.dump(value, tmp, ensure_ascii=False, indent=2, allow_nan=False)
             tmp.write("\n")
-            tmp.flush()
-            path.hardlink_to(temp_path)
-        finally:
-            temp_path.unlink(missing_ok=True)
+        # Đóng tệp tạm trước khi tạo liên kết và dọn thư mục trên Windows.
+        path.hardlink_to(temp_path)
 
 
 def train(
@@ -190,8 +188,6 @@ def train(
     registry = Registry(Path(registry_root))
     registry.require_writable(dataset)
     run = Path(reports_root) / dataset / run_id
-    # Reserving the run directory prevents reusing a partially completed experiment.
-    run.mkdir(parents=True, exist_ok=False)
     cohort = (
         load_catalog_development(dataset, path, catalog_sha256)
         if catalog_sha256 is not None
@@ -203,6 +199,8 @@ def train(
             raise ValueError(
                 "Candidate comparison needs both classes on train and validation"
             )
+    # Dùng thư mục mới để giữ riêng báo cáo của từng lượt chạy hợp lệ.
+    run.mkdir(parents=True, exist_ok=False)
     write_new_json(run / "data-manifest.json", manifest)
     session = FeatureSession(dataset, sparkov_history=not cold)
     X = session.transform(train_raw)
@@ -260,6 +258,8 @@ def train(
                 "data_fingerprint": manifest["source_sha256"],
                 "environment": versions,
             }
+            if catalog_sha256 is not None:
+                bundle["catalog_sha256"] = manifest["catalog_sha256"]
             published = registry.publish(bundle, estimator)
             comparison[name] = scored_model(published, evaluation)
             write_new_json(run / f"{name}.json", comparison[name])

@@ -1,4 +1,4 @@
-"""Read detached development projections through a custodian-pinned catalog."""
+"""Đọc các tập development tách rời qua catalog được Data Owner cấp pin."""
 
 import hashlib
 import hmac
@@ -50,7 +50,29 @@ def _clock(dataset, values):
 
 @contextmanager
 def _regular_file(directory, name):
-    """Anchor a direct child to the opened directory and refuse symbolic links."""
+    """Mở tệp catalog trực tiếp và kiểm tra định danh trước khi đọc."""
+    if os.name == "nt":
+        path = directory / name
+        if path.resolve(strict=True) != path:
+            raise ValueError("Catalog entry must use its canonical path")
+        before = path.lstat()
+        if (
+            not stat.S_ISREG(before.st_mode)
+            or before.st_nlink != 1
+            or before.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            raise ValueError("Catalog entry must be an ordinary, unaliased file")
+        with path.open("rb") as handle:
+            opened = os.fstat(handle.fileno())
+            if (
+                opened.st_nlink != 1
+                or not os.path.samestat(before, opened)
+                or not os.path.samestat(path.lstat(), opened)
+                or path.resolve(strict=True) != path
+            ):
+                raise ValueError("Catalog entry changed before reading")
+            yield handle
+        return
     flags = os.O_RDONLY | os.O_NOFOLLOW
     root_fd = os.open(directory, flags | os.O_DIRECTORY)
     try:
@@ -78,7 +100,7 @@ def _pinned_manifest(manifest_path, expected_sha256):
 
 
 class DevelopmentCatalog:
-    """Access only train/validation CSVs named by an independently pinned manifest."""
+    """Chỉ đọc CSV train và validation được nêu trong manifest có pin độc lập."""
 
     def __init__(self, manifest_path, expected_sha256, dataset):
         if dataset not in RAW_FIELDS:

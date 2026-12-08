@@ -88,4 +88,14 @@ Mở `http://127.0.0.1:8501`. Chọn `ulb`, `course-demo-logistic` và `Single t
 
 ## Dashboard tích hợp của nhóm
 
-Chạy `python -m streamlit run app.py --server.address 127.0.0.1` để mở trang Model Comparison. Dùng cùng `AI4LIFE_REGISTRY` với core và cấu hình được cấp quyền theo [hướng dẫn tích hợp](INTEGRATION_HANDOFF.md). Dashboard qua loopback ở phần 4 phù hợp cho bài synthetic từ đầu đến cuối.
+Dùng lại `DEMO`, `CATALOG_SHA` và `AI4LIFE_REGISTRY` từ phần 2. Xuất báo cáo validation và mở trang Model Comparison.
+
+```sh
+python -m scripts.evaluate --dataset ulb --catalog "$DEMO/catalog.json" \
+  --catalog-sha256 "$CATALOG_SHA" --registry "$AI4LIFE_REGISTRY" \
+  --version course-demo-logistic --dashboard-reports "$DEMO/dashboard-reports"
+AI4LIFE_REPORTS="$DEMO/dashboard-reports" python -m streamlit run app.py \
+  --server.address 127.0.0.1 --server.port 8502
+```
+
+Mở `http://127.0.0.1:8502` để xem đường precision–recall và số cảnh báo ở ngưỡng đã đăng ký. Với 40 dòng validation của bài này, cả hai mức ngân sách đều cho K = 0. Khi dùng dữ liệu thật, lấy pin độc lập theo [hướng dẫn tích hợp](INTEGRATION_HANDOFF.md).

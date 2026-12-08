@@ -201,6 +201,10 @@ def _candidates(
         if (
             bundle is None
             or bundle["data_fingerprint"] != manifest.get("source_sha256")
+            or (
+                bundle.get("catalog_sha256") is not None
+                and bundle["catalog_sha256"] != manifest.get("catalog_sha256")
+            )
             or not report_matches_bundle(row, bundle)
             or type(alerts) is not int
             or not 0 <= alerts <= scope.rows

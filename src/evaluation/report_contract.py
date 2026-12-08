@@ -69,6 +69,8 @@ def read_dashboard_report(path, split):
         )
     manifest_bytes = manifest_path.read_bytes()
     manifest = json.loads(manifest_bytes)
+    if not isinstance(manifest, dict):
+        raise TypeError("The development manifest must be a JSON object")
     report = validate_comparison_report(json.loads(path.read_bytes()), splits=(split,))
     digests = (
         hashlib.sha256(manifest_bytes).hexdigest(),
