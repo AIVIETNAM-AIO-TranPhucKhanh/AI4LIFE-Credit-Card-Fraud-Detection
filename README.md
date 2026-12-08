@@ -2,6 +2,8 @@
 
 Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_processing` hoặc `manual_review` theo đúng model version. Candidate hợp nhất Core v0.1.1 và phần runtime R1 đã audit để team review cục bộ. Nghiên cứu gốc giữ ở archive riêng tư `v0.2.0-research.1-freeze.1`.
 
+[Thực hành từ source sạch](docs/COURSE_QUICKSTART.md) với catalog giả lập, train, đánh giá, CLI, API và dashboard.
+
 | Dataset | Native feature profile | Frozen model version |
 |---|---|---|
 | ULB | `ulb-native-v1` | `opt-r1-ulb-platt` · Random Forest + Platt |
