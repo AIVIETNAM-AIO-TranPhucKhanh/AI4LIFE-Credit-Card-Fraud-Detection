@@ -121,10 +121,16 @@ def _selected_columns(names, spec: SourceColumns, schema: str) -> list[str] | No
 
 def _read_csv(path: Path, spec: SourceColumns, schema: str) -> pd.DataFrame:
     names = pd.read_csv(path, nrows=0).columns
+    text_columns = (spec.identifier, spec.entity)
+    if schema == "standard":
+        # Giữ nguyên mã như "001" hoặc "NA" trước khi chuẩn hóa các ô rỗng.
+        text_columns += (*spec.categorical, *spec.history_keys)
     return pd.read_csv(
         path,
         usecols=_selected_columns(names, spec, schema),
-        dtype={name: "string" for name in (spec.identifier, spec.entity) if name},
+        dtype={name: "string" for name in text_columns if name in names},
+        keep_default_na=schema == "native",
+        na_values=[""],
         low_memory=False,
     )
 
@@ -329,7 +335,10 @@ def load_prepared_split(dataset: str, directory: Path, split: str) -> pd.DataFra
         frame = pd.read_parquet(path)
     else:
         string_columns = (TRANSACTION_ID, ENTITY_ID, *manifest["features"]["categorical"], *COLUMNS[dataset].history_keys)
-        frame = pd.read_csv(path, dtype=dict.fromkeys(string_columns, "string"))
+        frame = pd.read_csv(
+            path, dtype=dict.fromkeys(string_columns, "string"),
+            keep_default_na=False, na_values=[""],
+        )
     if len(frame) != entry["rows"]:
         raise ValueError("Split row count differs from its manifest")
     return frame

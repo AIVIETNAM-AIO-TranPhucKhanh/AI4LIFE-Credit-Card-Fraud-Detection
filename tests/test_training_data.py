@@ -226,6 +226,25 @@ def test_written_splits_include_manifest_and_refresh_when_raw_changes(tmp_path):
     assert refreshed != output
     assert pd.read_csv(refreshed / "test.csv")["amount"].tolist()[-1] == 999.25
 
+def test_standard_csv_preserves_transaction_ids_and_categorical_tokens(tmp_path):
+    codes = ["001", "NA", "", "010"] * 5
+    rows = [
+        (f"{index:04d}", index, 10, code, index % 2)
+        for index, code in enumerate(codes)
+    ]
+    raw = tmp_path / "raw/ieee-cis/train_transaction.csv"
+    write_csv(raw, IEEE_HEADER, rows)
+
+    output = write_training_splits("ieee-cis", tmp_path)
+    train = load_prepared_split("ieee-cis", output, "train")
+    validation = load_prepared_split("ieee-cis", output, "val")
+
+    assert train["transaction_id"].tolist() == [f"{i:04d}" for i in range(14)]
+    assert train["card1"].fillna("").tolist() == codes[:14]
+    assert validation["card1"].fillna("").tolist() == codes[14:17]
+    assert pd.isna(train["card1"].iat[2])
+
+
 def test_s6e11_stratifies_by_label_without_using_a_clock(tmp_path):
     directory = tmp_path / "raw" / "s6e11"
     header = ("id", "amount_usd", "is_fraud", "channel", "time_of_day_hour", "merchant_risk_score")
