@@ -25,7 +25,9 @@ from src.training.core import make_model
 
 def run(profile):
 
-    cfg = json.loads((REPO_ROOT / "config/core-models.json").read_text())
+    cfg = json.loads(
+        (REPO_ROOT / "config/core-models.json").read_text(encoding="utf-8")
+    )
     ds, _, clock = PROFILES[profile]
     d = cohorts(profile)
     b = d.refit_stop
@@ -44,9 +46,9 @@ def run(profile):
     out.update(
         fit_seconds=elapsed,
         config=cfg["catboost"],
-        parent_frozen_ap=json.loads((OLD / profile / "frozen-replay.json").read_text())[
-            "catboost"
-        ]["average_precision"],
+        parent_frozen_ap=json.loads(
+            (OLD / profile / "frozen-replay.json").read_text(encoding="utf-8")
+        )["catboost"]["average_precision"],
     )
     save(folder / "catboost.json", out)
 

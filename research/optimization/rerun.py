@@ -21,7 +21,9 @@ def run(output):
     shutil.copyfile("config/optimization-grid-r1.json", output / "grid-protocol.json")
 
     def stage(name, *args):
-        with (output / ("stage-" + "-".join([name, *args]) + ".log")).open("x") as log:
+        with (output / ("stage-" + "-".join([name, *args]) + ".log")).open(
+            "x", encoding="utf-8"
+        ) as log:
             subprocess.run(
                 [sys.executable, "-m", "research.optimization." + name, *args],
                 env=env,

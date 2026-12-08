@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import multiprocessing as mp
-import resource
+import os
 import sys
 import tempfile
 import warnings
@@ -38,6 +38,11 @@ from src.training.core import (
     environment,
     write_new_json,
 )
+
+try:
+    import resource
+except ImportError:  # Windows has no resource module.
+    resource = None
 
 PROFILES = {
     "ulb": ("ulb", "ulb-native-v1", "Time"),
@@ -141,9 +146,46 @@ def load_cohorts(profile_key, source, config):
     )
 
 
+def _windows_peak_bytes():
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    counters = Counters(cb=ctypes.sizeof(Counters))
+    process = ctypes.windll.kernel32.GetCurrentProcess()
+    if not ctypes.windll.psapi.GetProcessMemoryInfo(
+        process, ctypes.byref(counters), counters.cb
+    ):
+        raise ctypes.WinError()
+    return counters.PeakWorkingSetSize
+
+
 def _peak_mib():
+    if resource is None:
+        return _windows_peak_bytes() / 1024**2
     scale = 1024**2 if sys.platform == "darwin" else 1024
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / scale
+
+
+def _cpu_seconds():
+    if resource is None:
+        times = os.times()
+        return times.user + times.system
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    return usage.ru_utime + usage.ru_stime
 
 
 def _fit_worker(
@@ -156,15 +198,11 @@ def _fit_worker(
     ):
         warnings.simplefilter("always")
         start = perf_counter()
-        before = resource.getrusage(resource.RUSAGE_SELF)
+        before = _cpu_seconds()
         fit_candidate(name, estimator, train, labels)
-        after = resource.getrusage(resource.RUSAGE_SELF)
         result = {
             "fit_seconds": perf_counter() - start,
-            "fit_cpu_seconds": after.ru_utime
-            + after.ru_stime
-            - before.ru_utime
-            - before.ru_stime,
+            "fit_cpu_seconds": _cpu_seconds() - before,
             "scores": [risk_scores(estimator, batch) for batch in scoring],
             "fit_warnings": sorted({str(w.message) for w in captured}),
         }
@@ -408,7 +446,7 @@ def main(argv=None):
     parser.add_argument("--frozen-registry", type=Path)
     parser.add_argument("--families", nargs="+")
     args = parser.parse_args(argv)
-    config = json.loads(args.config.read_text())
+    config = json.loads(args.config.read_text(encoding="utf-8"))
     families = args.families or list(config["families"])
     if (
         len(families) != len(set(families))

@@ -257,7 +257,7 @@ def test_catalog_excludes_holdout_and_unverified_samples(tmp_path, monkeypatch):
         open_local("Holdout", replace(validation, split="test"))
     with pytest.raises(ValueError, match="operator-approved"):
         open_local("Outside", replace(validation, path=tmp_path / "not-approved.json"))
-    manifest.with_name("val.csv").write_text("synthetic renamed reserved file")
+    manifest.with_name("val.csv").write_text("synthetic renamed reserved file", encoding="utf-8")
     with pytest.raises(ValueError, match="checksum mismatch"):
         open_local("Validation", validation)
 
@@ -284,7 +284,7 @@ def test_core_native_catalog_uses_verified_development_rows(tmp_path, monkeypatc
     manifest.write_text(json.dumps({
         "schema_version": 1, "scope": "development", "dataset": "ulb", "source_sha256": "a"*64,
         "validation_start": 3, "development_end": 5, "splits": splits,
-    }))
+    }), encoding="utf-8")
     _pin(monkeypatch, manifest, "custodian-pinned-development-csv-v1")
     sources = data_service.dataset_catalog(tmp_path)
     validation = next(source for source in sources.values() if source.split == "val")
@@ -295,7 +295,7 @@ def test_legacy_ulb_validation_is_hidden_after_holdout_boundary_changes(tmp_path
     legacy = tmp_path / "manifest.json"
     legacy.write_text(json.dumps({
         "dataset": "ulb", "split_version": 2, "cutoffs_seconds": {"val": 20, "test": 41},
-    }))
+    }), encoding="utf-8")
     item = _pin(monkeypatch, legacy)
     assert not data_service.dataset_catalog(tmp_path)
     with pytest.raises(ValueError, match="incompatible"):

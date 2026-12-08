@@ -184,7 +184,7 @@ def train(
         if dataset == "sparkov"
         else "native validation"
     )
-    config = json.loads(Path(config_path).read_text())
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
     registry = Registry(Path(registry_root))
     registry.require_writable(dataset)
     run = Path(reports_root) / dataset / run_id

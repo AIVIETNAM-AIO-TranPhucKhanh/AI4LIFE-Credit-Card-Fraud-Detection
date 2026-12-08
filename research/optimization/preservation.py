@@ -21,9 +21,11 @@ def run():
             "AI4LIFE_ORIGINAL_CHECKOUT must identify the authorized checkout"
         )
     original_checkout = Path(original_path)
-    prior = json.loads((OLD.parent / "verification/EVIDENCE_INDEX.json").read_text())
+    prior = json.loads(
+        (OLD.parent / "verification/EVIDENCE_INDEX.json").read_text(encoding="utf-8")
+    )
     original = json.loads(
-        (OLD.parent / "original-preservation-before.json").read_text()
+        (OLD.parent / "original-preservation-before.json").read_text(encoding="utf-8")
     )
     for base, files in (
         (original_checkout, original),
@@ -51,7 +53,7 @@ def run():
         for path, sha in files.items():
             if not path.endswith(".ipynb"):
                 continue
-            doc = json.loads((base / path).read_text())
+            doc = json.loads((base / path).read_text(encoding="utf-8"))
             cells = [
                 c for c in doc["cells"] if c["cell_type"] == "code" and c["source"]
             ]

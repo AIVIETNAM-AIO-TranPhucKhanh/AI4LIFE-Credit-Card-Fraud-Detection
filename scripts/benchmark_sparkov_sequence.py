@@ -29,7 +29,7 @@ from src.training.core import SCORE_SEMANTICS, environment, write_new_json
 
 def load_bundle(root):
     contents = (root / "comparison.json").read_bytes()
-    checksum = (root / "comparison.sha256").read_text().strip()
+    checksum = (root / "comparison.sha256").read_text(encoding="utf-8").strip()
     if not hmac.compare_digest(hashlib.sha256(contents).hexdigest(), checksum):
         raise ValueError("GRU metadata digest differs")
     metadata = json.loads(contents)
@@ -158,7 +158,7 @@ def run(source, root, config, sequence):
     }
     comparison = root / "comparison.json"
     write_new_json(comparison, summary)
-    with (root / "comparison.sha256").open("x") as checksum:
+    with (root / "comparison.sha256").open("x", encoding="utf-8") as checksum:
         checksum.write(hashlib.sha256(comparison.read_bytes()).hexdigest() + "\n")
     print(
         f"Sparkov GRU AP={evaluation['average_precision']:.6f}, refit={seconds:.1f}s",
@@ -184,8 +184,8 @@ def main():
         run(
             args.source,
             args.run,
-            json.loads(args.config.read_text()),
-            json.loads(args.sequence_config.read_text()),
+            json.loads(args.config.read_text(encoding="utf-8")),
+            json.loads(args.sequence_config.read_text(encoding="utf-8")),
         )
     else:
         print(

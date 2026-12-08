@@ -35,9 +35,9 @@ def run():
     ds, feature, _ = PROFILES[profile]
     d = cohorts(profile)
     r = Registry(OLD / "registry")
-    version = json.loads((OLD / profile / "comparison.json").read_text())["models"][
-        "mlp"
-    ]["model_version"]
+    version = json.loads(
+        (OLD / profile / "comparison.json").read_text(encoding="utf-8")
+    )["models"]["mlp"]["model_version"]
     scores = risk_scores(r.load(ds, version)[1], d.valid)
     r = Registry(BASELINE_REGISTRY)
     v = next(

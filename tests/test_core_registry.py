@@ -52,7 +52,7 @@ def test_registry_write_once_and_default_switch(tmp_path):
 
 
 @pytest.mark.parametrize("damage", ["blob", "threshold", "schema", "symlink"])
-def test_reject_corrupted_or_incompatible_bundles(tmp_path, damage):
+def test_reject_corrupted_or_incompatible_bundles(tmp_path, damage, make_symlink):
     meta, model = fixture_bundle()
     reg = Registry(tmp_path)
     reg.publish(meta, model, default=True)
@@ -63,18 +63,19 @@ def test_reject_corrupted_or_incompatible_bundles(tmp_path, damage):
     elif damage == "symlink":
         original = folder / "estimator.joblib"
         real = original.rename(folder / "other.joblib")
-        original.symlink_to(real)
+        make_symlink(original, real)
     else:
         path = folder / "metadata.json"
-        m = json.loads(path.read_text())
+        m = json.loads(path.read_text(encoding="utf-8"))
         if damage == "threshold":
             m["threshold"] = 0.314159
         else:
             m["schema_version"] = "2"
-        path.write_text(json.dumps(m))
+        path.write_text(json.dumps(m), encoding="utf-8")
         if damage == "schema":
             (folder / "metadata.sha256").write_text(
-                hashlib.sha256(path.read_bytes()).hexdigest()
+                hashlib.sha256(path.read_bytes()).hexdigest(),
+                encoding="utf-8",
             )
     with pytest.raises(BundleError):
         reg.load("ulb")

@@ -109,7 +109,7 @@ def train(name, variant, X, y, cats):
 
 
 def run(profile):
-    protocol = json.loads(CONFIG.read_text())
+    protocol = json.loads(CONFIG.read_text(encoding="utf-8"))
     data = cohorts(profile)
     dataset, _, clock = PROFILES[profile]
     raw, valid, *_ = load_development(dataset, source_path(dataset))

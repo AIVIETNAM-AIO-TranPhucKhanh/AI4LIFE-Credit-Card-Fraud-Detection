@@ -50,7 +50,7 @@ def write_catalog(tmp_path, *, boundary=20, end=40):
         "splits": splits,
     }
     manifest = tmp_path / "manifest.json"
-    manifest.write_text(json.dumps(doc))
+    manifest.write_text(json.dumps(doc), encoding="utf-8")
     return manifest, doc
 
 
@@ -94,7 +94,7 @@ def test_catalog_to_fit_evaluate_and_export(tmp_path):
     with pytest.raises(ValueError, match="limited to development"):
         read_dashboard_report(exported / "comparison.json", "holdout")
     output = tmp_path / "comparison.json"
-    output.write_text(json.dumps(evaluation))
+    output.write_text(json.dumps(evaluation), encoding="utf-8")
     reread = read_development_report(output)
     assert reread["models"]["logistic"]["n_alerts"] == row["n_alerts"]
     assert reread["models"]["logistic"]["score_kind"] == "uncalibrated_priority"
@@ -113,7 +113,7 @@ def test_catalog_to_fit_evaluate_and_export(tmp_path):
         "clock",
     ],
 )
-def test_catalog_rejects_unapproved_inputs(tmp_path, failure):
+def test_catalog_rejects_unapproved_inputs(tmp_path, failure, make_symlink):
     path, doc = write_catalog(tmp_path, end=39 if failure == "clock" else 40)
     table = tmp_path / "validation.csv"
     if failure == "manifest":
@@ -127,14 +127,14 @@ def test_catalog_rejects_unapproved_inputs(tmp_path, failure):
     elif failure == "split":
         doc["splits"]["test"] = doc["splits"]["validation"].copy()
     elif failure == "digest":
-        table.write_text("untrusted bytes\n")
+        table.write_text("untrusted bytes\n", encoding="utf-8")
     elif failure in {"symlink", "hardlink"}:
         moved = table.rename(tmp_path / "unapproved.csv")
         if failure == "symlink":
-            table.symlink_to(moved)
+            make_symlink(table, moved)
         else:
             table.hardlink_to(moved)
-    path.write_text(json.dumps(doc))
+    path.write_text(json.dumps(doc), encoding="utf-8")
     with pytest.raises((ValueError, OSError)):
         catalog = DevelopmentCatalog(path, digest(path), "ulb")
         catalog.read("validation")
@@ -148,7 +148,9 @@ def test_disallowed_split_does_not_open_path(tmp_path):
 
 
 def test_policy_acceptance_is_explicit_and_separate_from_ranking():
-    criteria = json.loads((FIXTURES / "synthetic-policy-criteria.json").read_text())
+    criteria = json.loads(
+        (FIXTURES / "synthetic-policy-criteria.json").read_text(encoding="utf-8")
+    )
     empty = read_comparison_report(FIXTURES / "zero-alert.json")
     assert empty["models"]["logistic"]["average_precision"] == 1
     with pytest.raises(ValueError, match="Actual alerts"):
@@ -162,7 +164,9 @@ def test_policy_acceptance_is_explicit_and_separate_from_ranking():
 
 
 def test_policy_detects_inconsistent_workload():
-    criteria = json.loads((FIXTURES / "synthetic-policy-criteria.json").read_text())
+    criteria = json.loads(
+        (FIXTURES / "synthetic-policy-criteria.json").read_text(encoding="utf-8")
+    )
     report = read_development_report(FIXTURES / "working-policy.json")
     report["models"]["logistic"]["n_alerts"] = 2
     with pytest.raises(ValueError, match="counts"):
@@ -215,10 +219,12 @@ def test_frozen_registry_rejects_local_reseal_before_deserialization(
     # Save the original trusted hash before changing both local metadata files.
     trusted = module._frozen_models()
     monkeypatch.setattr(module, "_frozen_models", lambda: trusted)
-    changed = json.loads((folder / "metadata.json").read_text())
+    changed = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
     changed["threshold"] = 0.4375
-    (folder / "metadata.json").write_text(json.dumps(changed))
-    (folder / "metadata.sha256").write_text(digest(folder / "metadata.json"))
+    (folder / "metadata.json").write_text(json.dumps(changed), encoding="utf-8")
+    (folder / "metadata.sha256").write_text(
+        digest(folder / "metadata.json"), encoding="utf-8"
+    )
     monkeypatch.setattr(
         module.joblib,
         "load",
@@ -244,14 +250,16 @@ def test_source_schemas_match_metadata_and_synthetic_examples(tmp_path):
     }
     for name, files in cases.items():
         validator = Draft202012Validator(
-            json.loads((config / f"{name}.schema.json").read_text())
+            json.loads((config / f"{name}.schema.json").read_text(encoding="utf-8"))
         )
         for file in files:
-            validator.validate(json.loads(file.read_text()))
+            validator.validate(json.loads(file.read_text(encoding="utf-8")))
 
 
 def test_policy_rejects_unrecognized_criteria():
-    criteria = json.loads((FIXTURES / "synthetic-policy-criteria.json").read_text())
+    criteria = json.loads(
+        (FIXTURES / "synthetic-policy-criteria.json").read_text(encoding="utf-8")
+    )
     report = read_development_report(FIXTURES / "working-policy.json")
     with pytest.raises(ValueError, match="Unsupported policy criteria"):
         require_policy(report, {**criteria, "max_fpr": 0})

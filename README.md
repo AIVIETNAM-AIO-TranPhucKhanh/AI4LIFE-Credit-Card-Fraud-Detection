@@ -21,7 +21,7 @@ Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải
 
 ## Cài source sạch
 
-Chạy từ thư mục candidate, Python **3.11**. Trên macOS arm64, dùng runtime **libomp** tương thích. Trên Linux dùng glibc ≥ 2.28 và `libgomp1`. Chọn đúng lock cho hệ điều hành/kiến trúc trong [requirements](requirements/README.md). Ví dụ macOS arm64 chạy đủ tests/API/UI/research notebooks.
+Chạy từ thư mục candidate, Python **3.11**. Trên macOS arm64, dùng runtime **libomp** tương thích. Trên Linux dùng glibc ≥ 2.28 và `libgomp1`. Trên Windows xem [mục riêng bên dưới](#windows-powershell). Chọn đúng lock cho hệ điều hành/kiến trúc trong [requirements](requirements/README.md). Ví dụ macOS arm64 chạy đủ tests/API/UI/research notebooks.
 
 ```sh
 python3.11 -m venv .venv
@@ -33,6 +33,24 @@ python -m pytest -q -ra
 ```
 
 Cho inference CLI, chỉ cài lock `inference-*`. Dùng lock `test-*` cho API, dashboard, visualization và regression. Cài source không yêu cầu registry hay data private. Regression mặc định dùng dữ liệu synthetic. [Dependency strategy](requirements/README.md)
+
+### Windows (PowerShell)
+
+Chưa có lock có hash cho Windows. Cài theo pin trực tiếp trong `requirements/research.txt`; mọi gói đều có wheel `win_amd64` và đã bao gồm OpenMP, nên không cần cài `libomp`/`libgomp`. Nếu máy chưa có Python 3.11, dùng [uv](https://docs.astral.sh/uv/) để cài theo user, không cần quyền admin.
+
+```powershell
+uv python install 3.11
+uv venv --python 3.11 --seed .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --only-binary=:all: -r requirements/research.txt
+python -m pip check
+python -m ruff check .
+$env:MPLBACKEND = "Agg"; python -m pytest -q -ra
+```
+
+- Trên Windows, `research.txt` cài kèm Torch 2.9.1 bản CPU cho các test và notebook sequence.
+- Bốn test kiểm chặn symlink sẽ skip nếu Windows chưa bật **Developer Mode** (Settings → System → For developers), vì tạo symlink cần quyền này. Bật lên để chạy đủ.
+- Cú pháp biến môi trường khác bash: thay `export X=...` bằng `$env:X = "..."`, và thay `X=1 python ...` bằng `$env:X = "1"; python ...`. Ví dụ PowerShell đầy đủ nằm trong [Course Quickstart](docs/COURSE_QUICKSTART.md).
 
 ## Dùng bốn bundle frozen
 

@@ -83,7 +83,7 @@ def cdf(reference, score):
 
 
 def run(profile):
-    cfg = json.loads(CONFIG.read_text())
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
     dataset, _, clock = PROFILES[profile]
     folder = ROOT / "decisions" / profile
     folder.mkdir(parents=True, exist_ok=False)
@@ -110,7 +110,9 @@ def run(profile):
         },
     )
     reg = Registry(OLD / "registry")
-    rows = json.loads((OLD / profile / "comparison.json").read_text())["models"]
+    rows = json.loads((OLD / profile / "comparison.json").read_text(encoding="utf-8"))[
+        "models"
+    ]
     scores = {}
     estimators = {}
     metadata = {}

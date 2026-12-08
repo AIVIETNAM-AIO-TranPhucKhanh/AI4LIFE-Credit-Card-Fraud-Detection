@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "EXPERIMENT_REGISTR
 from stage_paths import workdir
 
 root = workdir() / "IEEE_PILOT"
-P = json.loads((root / "protocol.json").read_text())
+P = json.loads((root / "protocol.json").read_text(encoding="utf-8"))
 records = {}
 
 
@@ -26,7 +26,9 @@ for start in P["folds"]["eval_start_days"]:
         for group in P["groups"]:
             tag = "native" if group.startswith("native-v1") else "derived"
             key = f"day{start}-{tag}-{model}"
-            record = json.loads((root / "trials" / (key + ".json")).read_text())
+            record = json.loads(
+                (root / "trials" / (key + ".json")).read_text(encoding="utf-8")
+            )
             p = root / "private" / (key + ".npz")
             assert record["hashes"]["protocol"] == sha(
                 root / "protocol.json"
@@ -123,7 +125,7 @@ out["advance"] = out["models"]["CatBoost"]["passes_rule"]
 out["trial_manifest"] = {f.name: sha(f) for f in (root / "trials").glob("*.json")}
 payload = json.dumps(out, indent=2) + "\n"
 temp = root / "summary.tmp"
-temp.write_text(payload)
+temp.write_text(payload, encoding="utf-8")
 temp.replace(root / "summary.json")
 for model, s in out["models"].items():
     print(

@@ -12,7 +12,7 @@ from src.models.scoring import risk_scores
 from src.models.sparkov_sequence import SparkovGRU, past_indices, sequence_features
 
 CONFIG = json.loads(
-    (Path(__file__).parents[1] / "config/finalization.json").read_text()
+    (Path(__file__).parents[1] / "config/finalization.json").read_text(encoding="utf-8")
 )
 
 
@@ -133,7 +133,7 @@ def test_ranking_pass_can_coexist_with_zero_operational_alerts():
 def test_gru_bundle_metadata_digest_is_checked_before_load(tmp_path):
     from scripts.benchmark_sparkov_sequence import load_bundle
 
-    (tmp_path / "comparison.json").write_text('{"threshold": 0.9}')
-    (tmp_path / "comparison.sha256").write_text("a" * 64)
+    (tmp_path / "comparison.json").write_text('{"threshold": 0.9}', encoding="utf-8")
+    (tmp_path / "comparison.sha256").write_text("a" * 64, encoding="utf-8")
     with pytest.raises(ValueError, match="metadata digest"):
         load_bundle(tmp_path)

@@ -30,12 +30,14 @@ def digest(path):
 
 
 def read(path):
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def atomic_json(path, data):
     path = Path(path)
-    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as handle:
+    with tempfile.NamedTemporaryFile(
+        "w", dir=path.parent, delete=False, encoding="utf-8"
+    ) as handle:
         json.dump(data, handle, ensure_ascii=False, indent=2, allow_nan=False)
         handle.write("\n")
         handle.flush()

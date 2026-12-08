@@ -15,7 +15,7 @@ CANDIDATES = {
 
 
 def read(name):
-    return json.loads((ROOT / name).read_text())
+    return json.loads((ROOT / name).read_text(encoding="utf-8"))
 
 
 def table(df):
@@ -39,7 +39,7 @@ def table(df):
 
 
 def exclusive(path, body):
-    with path.open("x") as f:
+    with path.open("x", encoding="utf-8") as f:
         f.write(body.rstrip() + "\n")
 
 

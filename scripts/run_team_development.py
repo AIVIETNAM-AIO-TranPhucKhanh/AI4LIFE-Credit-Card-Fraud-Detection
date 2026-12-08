@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    config = json.loads(args.config.read_text(encoding="utf-8"))
     output = args.output.resolve()
     repo = Path(__file__).resolve().parents[1]
     if output.is_relative_to(repo) or any(
@@ -32,10 +32,13 @@ def main():
         protocol=config["protocol"],
     )
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
-    (output / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+    (output / "config.json").write_text(
+        json.dumps(config, indent=2) + "\n", encoding="utf-8"
+    )
     report, scores = run_development(catalog, **config["evaluation"])
     (output / "report.json").write_text(
-        json.dumps(report, indent=2, allow_nan=False) + "\n"
+        json.dumps(report, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
     )
     if not scores.empty:
         scores.to_csv(output / "development-scores.csv", index=False)

@@ -26,7 +26,9 @@ from src.preprocessing.development import load_development, ulb_overlap
 
 
 def run(profile):
-    config = json.loads((REPO_ROOT / "config/optimization-grid-r1.json").read_text())
+    config = json.loads(
+        (REPO_ROOT / "config/optimization-grid-r1.json").read_text(encoding="utf-8")
+    )
     ds, _, clock = PROFILES[profile]
     d = cohorts(profile)
     raw, *_ = load_development(ds, source_path(ds))

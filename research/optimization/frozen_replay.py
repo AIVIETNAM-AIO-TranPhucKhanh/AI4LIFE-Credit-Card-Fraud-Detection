@@ -19,7 +19,9 @@ def run():
     registry = Registry(BASELINE_REGISTRY)
     for profile, (ds, feature, _) in PROFILES.items():
         result = frozen_reference(registry, feature, ds, cohorts(profile), BASE)
-        expected = json.loads((OLD / profile / "frozen-replay.json").read_text())
+        expected = json.loads(
+            (OLD / profile / "frozen-replay.json").read_text(encoding="utf-8")
+        )
         assert result == expected, profile
         save(ROOT / "audit" / ("frozen-" + profile + ".json"), result)
 

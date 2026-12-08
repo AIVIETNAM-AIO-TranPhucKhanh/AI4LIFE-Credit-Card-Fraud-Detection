@@ -21,6 +21,8 @@ python -m pip install --require-hashes --only-binary=:all: -r requirements/locks
 python -m pip check
 ```
 
+Trên Windows, cài theo [mục Windows trong README](../README.md#windows-powershell), rồi làm theo [phần PowerShell](#chạy-bằng-powershell-trên-windows) ở cuối trang thay cho các khối `sh`.
+
 ## 2. Tạo dữ liệu, train và kiểm báo cáo
 
 Giữ terminal này cho các bước CLI và khởi động API. Chọn thư mục mới cho mỗi lượt thực hành. `CATALOG_SHA` nhận SHA-256 của catalog vừa tạo trên máy. Với dữ liệu thật, nhận pin qua kênh độc lập từ custodian.
@@ -99,3 +101,59 @@ AI4LIFE_REPORTS="$DEMO/dashboard-reports" python -m streamlit run app.py \
 ```
 
 Mở `http://127.0.0.1:8502` để xem đường precision–recall và số cảnh báo ở ngưỡng đã đăng ký. Với 40 dòng validation của bài này, cả hai mức ngân sách đều cho K = 0. Khi dùng dữ liệu thật, lấy pin độc lập theo [hướng dẫn tích hợp](INTEGRATION_HANDOFF.md).
+
+## Chạy bằng PowerShell trên Windows
+
+Các bước giống phần 2–4. Chỉ khác cách tạo thư mục tạm, cách gán biến môi trường và ký tự xuống dòng giữa các tham số.
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$DEMO_ROOT = New-Item -ItemType Directory (Join-Path $env:TEMP ("ai4life-" + [guid]::NewGuid()))
+$DEMO = Join-Path $DEMO_ROOT.FullName "demo"
+$CATALOG_SHA = python -m scripts.make_course_demo --output $DEMO
+$env:AI4LIFE_FROZEN_RELEASE = "0"
+$env:AI4LIFE_REGISTRY = "$DEMO\registry"
+$env:MPLBACKEND = "Agg"
+
+python -m scripts.train --dataset ulb --catalog "$DEMO\catalog.json" `
+  --catalog-sha256 $CATALOG_SHA --run-id course-demo --model logistic `
+  --registry $env:AI4LIFE_REGISTRY --reports "$DEMO\reports"
+python -m scripts.evaluate --dataset ulb --catalog "$DEMO\catalog.json" `
+  --catalog-sha256 $CATALOG_SHA --registry $env:AI4LIFE_REGISTRY `
+  --version course-demo-logistic --comparison-output "$DEMO\evaluation.json"
+python -m scripts.check_comparison_report --report "$DEMO\evaluation.json"
+python -m scripts.plot_metrics --report "$DEMO\evaluation.json" --output-dir "$DEMO\figures"
+
+python -m scripts.predict models
+python -m scripts.predict single --dataset ulb --version course-demo-logistic --input "$DEMO\single.json"
+python -m scripts.predict batch --dataset ulb --version course-demo-logistic `
+  --input "$DEMO\batch.csv" --output "$DEMO\decisions.csv"
+"Thư mục demo: $DEMO"
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
+```
+
+Ở cửa sổ PowerShell thứ hai, gán lại `$DEMO` bằng đường dẫn vừa in. PowerShell 5.1 gán `curl` thành alias của `Invoke-WebRequest`, nên dùng `Invoke-RestMethod` hoặc gọi thẳng `curl.exe`.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod http://127.0.0.1:8000/models
+Invoke-RestMethod -Method Post -ContentType "application/json" -InFile "$DEMO\request.json" http://127.0.0.1:8000/predict
+```
+
+Mở dashboard ở cửa sổ thứ ba:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:AI4LIFE_API_PORT = "8000"
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
+```
+
+Dashboard tích hợp của nhóm, dùng lại `$DEMO`, `$CATALOG_SHA` và `$env:AI4LIFE_REGISTRY` ở trên:
+
+```powershell
+python -m scripts.evaluate --dataset ulb --catalog "$DEMO\catalog.json" `
+  --catalog-sha256 $CATALOG_SHA --registry $env:AI4LIFE_REGISTRY `
+  --version course-demo-logistic --dashboard-reports "$DEMO\dashboard-reports"
+$env:AI4LIFE_REPORTS = "$DEMO\dashboard-reports"
+python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8502
+```
