@@ -93,7 +93,7 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   └── CODEOWNERS                  # Required approvers for main: Trần Phúc Khánh or Trịnh Gia Huy
 │
 ├── .gitignore                      # Excludes local datasets and .env
-├── requirements.txt                # Python dependencies (installed by CI and for local setup)
+├── requirements.txt                # Project Python dependencies
 └── README.md                       # Project introduction (this file)
 ```
 
@@ -167,6 +167,18 @@ The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row m
 Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
 
 The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`.
+
+## Validate experiment comparisons
+
+Core Engine writes a `comparison.json` for one dataset, evaluation split, and feature profile. The report includes the data manifest checksum and a separate result for each model version on that cohort. The table uses AP, AP lift, and the two Core alert budgets. Each budget is rounded down to a count from 0.5% or 1% of the evaluation rows.
+
+```text
+python -m scripts.check_comparison_report --report tests/fixtures/core-comparison.json
+```
+
+Pass the path to a Core Engine report to check an actual experiment. A model entry can also include `precision_recall_curve` with paired `recall` and `precision` arrays when the evaluator provides curve points. CI validates the contract with synthetic results and runs the tests for any Core Engine or dashboard code present in the checkout.
+
+---
 
 ## Dataset Credits
 
