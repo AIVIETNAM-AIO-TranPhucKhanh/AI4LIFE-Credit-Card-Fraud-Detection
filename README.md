@@ -1,6 +1,6 @@
 # AI4LIFE Core Engine · v0.2.0-integration-rc2
 
-Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_processing` hoặc `manual_review` theo đúng model version. Candidate hợp nhất Core v0.1.1 và phần runtime R1 đã audit để team review cục bộ. Nghiên cứu gốc giữ ở archive riêng tư `v0.2.0-research.1-freeze.1`.
+Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_processing` hoặc `manual_review` theo đúng model version. Repo hợp nhất pipeline dữ liệu, Core, API và dashboard cùng các thí nghiệm ULB, Sparkov và IEEE-CIS. Nghiên cứu gốc giữ ở archive riêng tư `v0.2.0-research.1-freeze.1`.
 
 [Thực hành từ source sạch](docs/COURSE_QUICKSTART.md) với catalog giả lập, train, đánh giá, CLI, API và dashboard.
 
@@ -10,6 +10,14 @@ Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_process
 | Sparkov, một giao dịch | `sparkov-cold-v1` | `opt-r1-sparkov-cold-platt` · MLP + Platt |
 | Sparkov, có lịch sử | `sparkov-history-v2` | `opt-r1-sparkov-history-platt` · XGBoost + Platt |
 | IEEE-CIS transaction | `ieee-cis-native-v1` | `opt-r1-ieee-cis-platt` · CatBoost + Platt |
+
+## Kết quả development và hướng dẫn nghiên cứu
+
+Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải review, phạm vi feature khi phục vụ và khả năng tái lập. Sparkov Cold chấm một giao dịch theo dữ liệu hiện tại. History có thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm.
+
+- Trên 79.593 giao dịch Sparkov cùng cohort, thêm lịch sử vào LightGBM 15 lá tăng mean-fold AP 0,0990. R1 History vẫn cao hơn ứng viên R2 tốt nhất trên đúng các giao dịch đó.
+- IEEE-CIS dùng bốn tuần theo thời gian. Thêm tám feature transaction-only tăng mean AP CatBoost khoảng 0,00547, thấp hơn mức 0,01 định trước.
+- Đọc [notebook, giáo trình và bảng aggregate](notebooks/research/README.md), [protocol và kết quả R2](research/r2/README.md), [nguồn dữ liệu](docs/DATASET_SOURCES.md) và [giới hạn](docs/KNOWN_LIMITATIONS.md). Kết quả thuộc development hồi cứu. Exact digest Sparkov Cold trên Linux vẫn fail.
 
 ## Cài source sạch
 

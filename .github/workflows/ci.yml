@@ -35,6 +35,8 @@ jobs:
           fi
       - run: python -m ruff check .
       - run: python -m pytest -q -ra -p no:cacheprovider
+      - name: Execute the synthetic course notebook
+        run: python -m verification.verify_course_notebook
       - name: Validate the synthetic report structure
         run: |
           python -m scripts.check_comparison_report --report tests/fixtures/synthetic/working-policy.json
