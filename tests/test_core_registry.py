@@ -1,4 +1,3 @@
-# Kiểm thử phiên bản mô hình, tính toàn vẹn của bundle và việc dùng registry đồng thời.
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -53,7 +52,7 @@ def test_registry_write_once_and_default_switch(tmp_path):
 
 
 @pytest.mark.parametrize("damage", ["blob", "threshold", "schema", "symlink"])
-def test_reject_corrupted_or_incompatible_bundles(tmp_path, damage, file_symlink):
+def test_reject_corrupted_or_incompatible_bundles(tmp_path, damage):
     meta, model = fixture_bundle()
     reg = Registry(tmp_path)
     reg.publish(meta, model, default=True)
@@ -64,7 +63,7 @@ def test_reject_corrupted_or_incompatible_bundles(tmp_path, damage, file_symlink
     elif damage == "symlink":
         original = folder / "estimator.joblib"
         real = original.rename(folder / "other.joblib")
-        file_symlink(original, real)
+        original.symlink_to(real)
     else:
         path = folder / "metadata.json"
         m = json.loads(path.read_text())
@@ -94,3 +93,17 @@ def test_concurrent_publication_is_complete(tmp_path):
     with ThreadPoolExecutor(2) as pool:
         assert sum(pool.map(lambda _: publish(), range(2))) == 1
     assert Registry(tmp_path).load("ulb", "v1")[0]["dataset"] == "ulb"
+
+
+def test_artifact_listing_verifies_checksum_without_loading(tmp_path, monkeypatch):
+    registry = Registry(tmp_path)
+    metadata, model = fixture_bundle()
+    row = registry.publish(metadata, model)
+    monkeypatch.setattr(
+        "src.models.registry.joblib.load", lambda *a: pytest.fail("listing deserialized an estimator"),
+    )
+    assert registry.list_models(verify_artifacts=True)[0]["artifact_sha256"] == row["artifact_sha256"]
+    artifact = tmp_path / "ulb" / row["model_version"] / "estimator.joblib"
+    artifact.write_bytes(b"changed synthetic bundle")
+    assert len(registry.list_models()) == 1
+    assert registry.list_models(verify_artifacts=True) == []

@@ -1,29 +1,33 @@
-# Bỏ qua môi trường, bộ nhớ đệm và dữ liệu được tạo hoặc tải cục bộ.
-.env
 .venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-/data/ieee-fraud-detection.zip
-/data/raw/*
-!/data/raw/.gitkeep
-/data/processed/*
-!/data/processed/.gitkeep
-
-# Local engine runs and private inputs
-/artifacts/
-/experiments/
-/outputs/
-/.venv*/
-/catboost_info/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
 .DS_Store
+.env
 .env.*
-!.env.example
-kaggle.json
+data/
+experiments/
 *.joblib
 *.pkl
-*.log
+*.whl
+*.parquet
+*.ipynb
+artifacts/*
+!artifacts/README.md
+handover/
+
+# Version the output-free course exercise only.
+!notebooks/01-synthetic-core.ipynb
+
+# Reviewed output-free research notebooks
+!notebooks/research/03_core_evaluation_synthetic.ipynb
+!notebooks/research/04_dataset_eda_synthetic.ipynb
+!notebooks/research/05_feature_engineering_synthetic.ipynb
+!notebooks/research/06_explainability_synthetic.ipynb
+!notebooks/research/07_historical_development_benchmark.ipynb
+!notebooks/research/08_historical_sparkov_gru.ipynb
+!notebooks/research/09_optimization_imbalance.ipynb
+!notebooks/research/10_calibration_policy.ipynb
+!notebooks/research/11_hybrid_robustness.ipynb
+!notebooks/research/12_sequence_comparison.ipynb
+!notebooks/research/13_development_benchmark.ipynb

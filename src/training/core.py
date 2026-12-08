@@ -1,4 +1,3 @@
-# Huấn luyện các mô hình Core và lưu bằng chứng đánh giá cho từng lần chạy.
 """Fit dataset-specific candidates and promote a validation-selected model locally."""
 
 import hashlib
@@ -21,6 +20,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 from threadpoolctl import threadpool_limits
 
 from src.evaluation.core import evaluate, select_threshold
+from src.evaluation.report_contract import scored_model
 from src.features.native import (
     CATEGORICAL,
     RAW_FIELDS,
@@ -57,10 +57,18 @@ def environment(extra_packages=()):
         "threadpoolctl",
         *extra_packages,
     )
+    versions = {}
+    for name in names:
+        try:
+            versions[name] = packages.version(name)
+        except packages.PackageNotFoundError:
+            if name != "xgboost":
+                raise
+            versions["xgboost-cpu"] = packages.version("xgboost-cpu")
     return {
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "packages": {name: packages.version(name) for name in names},
+        "packages": versions,
     }
 
 
@@ -130,14 +138,14 @@ def latency(model, features):
 
 
 def write_new_json(path, value):
-    """Write without clobbering previous evidence or leaving partial final files."""
+    """Công bố JSON hoàn chỉnh mà không ghi đè báo cáo đã có."""
     path = Path(path)
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".report-") as stage:
         temp_path = Path(stage) / "report.json"
         with temp_path.open("w", encoding="utf-8") as tmp:
             json.dump(value, tmp, ensure_ascii=False, indent=2, allow_nan=False)
             tmp.write("\n")
-        # Đợi đóng tệp tạm trước khi công bố báo cáo và dọn tệp trên Windows.
+        # Đóng tệp tạm trước khi tạo liên kết và dọn thư mục trên Windows.
         path.hardlink_to(temp_path)
 
 
@@ -151,8 +159,8 @@ def train(
     config_path=DEFAULT_CONFIG,
     *,
     cold=False,
-    report_training=False,
     catalog_sha256=None,
+    report_training=False,
 ):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,65}", run_id):
         raise ValueError(
@@ -178,18 +186,20 @@ def train(
     )
     config = json.loads(Path(config_path).read_text())
     registry = Registry(Path(registry_root))
+    registry.require_writable(dataset)
     run = Path(reports_root) / dataset / run_id
-    train_raw, valid_raw, y_train, y_valid, manifest = (
-        load_development(dataset, Path(path))
-        if catalog_sha256 is None
-        else load_catalog_development(dataset, Path(path), catalog_sha256)
+    cohort = (
+        load_catalog_development(dataset, path, catalog_sha256)
+        if catalog_sha256 is not None
+        else load_development(dataset, Path(path))
     )
+    train_raw, valid_raw, y_train, y_valid, manifest = cohort
     for labels in (y_train, y_valid):
         if not np.array_equal(np.unique(labels), [0, 1]):
             raise ValueError(
                 "Candidate comparison needs both classes on train and validation"
             )
-    # Dùng thư mục mới để giữ riêng báo cáo của từng lượt chạy.
+    # Dùng thư mục mới để giữ riêng báo cáo của từng lượt chạy hợp lệ.
     run.mkdir(parents=True, exist_ok=False)
     write_new_json(run / "data-manifest.json", manifest)
     session = FeatureSession(dataset, sparkov_history=not cold)
@@ -250,25 +260,20 @@ def train(
             }
             if catalog_sha256 is not None:
                 bundle["catalog_sha256"] = manifest["catalog_sha256"]
-            registry.publish(bundle, estimator)
-            comparison[name] = {"model_version": version, **evaluation}
+            published = registry.publish(bundle, estimator)
+            comparison[name] = scored_model(published, evaluation)
             write_new_json(run / f"{name}.json", comparison[name])
             if report_training:
-                # Dùng ngưỡng đã chốt trên validation để báo cáo trên tập train.
-                training_comparison[name] = {
-                    "model_version": version,
-                    **evaluate(
-                        y_train,
-                        risk_scores(estimator, X),
-                        train_amount,
-                        train_ids,
-                        threshold,
-                        include_curve=True,
-                    ),
-                    "cohort": "full",
-                    "context": "in-sample training",
-                    "operating_budget": config["operating_budget"],
-                }
+                in_sample = evaluate(
+                    y_train,
+                    risk_scores(estimator, X),
+                    train_amount,
+                    train_ids,
+                    threshold,
+                    include_curve=True,
+                )
+                in_sample.update(cohort="full", context="in-sample training")
+                training_comparison[name] = scored_model(published, in_sample)
             print(
                 f"{dataset}/{name} AP={evaluation['average_precision']:.6f} "
                 f"fit={seconds:.2f}s",
@@ -282,30 +287,35 @@ def train(
             -CANDIDATES.index(m),
         ),
     )
-    provenance = {
+    summary = {
         "dataset": dataset,
         "run_id": run_id,
         "feature_profile": profile,
+        "evaluation_split": "validation",
         "holdout": "not scored",
+        "selection": SELECTION,
+        "tiebreak_order": [name for name in CANDIDATES if name in models],
+        "winner": winner,
+        "models": comparison,
         "manifest_sha256": hashlib.sha256(
             (run / "data-manifest.json").read_bytes()
         ).hexdigest(),
         "config": config,
         "environment": versions,
     }
-    summary = {
-        **provenance,
-        "evaluation_split": "validation",
-        "selection": SELECTION,
-        "tiebreak_order": [name for name in CANDIDATES if name in models],
-        "winner": winner,
-        "models": comparison,
-    }
     if report_training:
-        write_new_json(
-            run / "training-comparison.json",
-            {**provenance, "evaluation_split": "train", "models": training_comparison},
-        )
+        training_summary = {
+            key: summary[key]
+            for key in (
+                "dataset",
+                "run_id",
+                "feature_profile",
+                "holdout",
+                "manifest_sha256",
+            )
+        }
+        training_summary.update(evaluation_split="train", models=training_comparison)
+        write_new_json(run / "training-comparison.json", training_summary)
     write_new_json(run / "comparison.json", summary)
     registry.set_default(dataset, comparison[winner]["model_version"])
     return summary

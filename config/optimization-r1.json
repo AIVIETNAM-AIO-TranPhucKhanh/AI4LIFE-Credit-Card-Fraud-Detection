@@ -1,0 +1,18 @@
+{
+ "release":"v0.2.0-research.1",
+ "fit_tune_folds":[[0.5,0.65],[0.7,0.85]],
+ "refit_end":0.85,"probability_calibration_end":0.925,"policy_end":1.0,
+ "outer":"identical prior validation, retrospective only",
+ "seeds":[42,77,123],"threads":4,"budget_seconds_per_profile":1800,
+ "budgets":[0.001,0.005,0.01,0.02,0.05],
+ "loss_assumptions":{"review_cost":5,"missed_amount_multiplier":1},
+ "ulb_lgb_trials":["reference","unweighted","leaf100","l2","bin63","depth3","slow","iterations40","unweighted_l2","sqrt_weight_l2","undersample","oversample"],
+ "if_trials":["reference","larger_forest","samples2048","feature_half","amount_removed","mixed_reference","seed77"],
+ "ae_trials":["reference","narrow","wide","contaminated","no_clip"],
+ "selection":"ULB LightGBM: maximum mean of 0.7 AP and 0.3 recall at 0.5% across the two forward blocks, ties favor earlier configuration. Only this winner receives an additional refit. Other ablations diagnostic.",
+ "calibrators":["identity","platt_logit","isotonic"],"policy":"choose threshold on separate last train block for each budget; inclusive comparison and tie protection",
+ "hybrids":"fixed 90% supervised and 10% anomaly percentile from calibration ECDF, compare CatBoost+IF, CatBoost+AE, MLP+AE; no outer tuning",
+ "sequence":"frozen GRU history ablation 0,2,4,8 on same outer transactions and one retrained length-4 variant, fixed width 24 and three epochs",
+ "uncertainty":"paired moving time-block bootstrap on Sparkov cold outer scores, block size 4096 transactions, 200 draws seed 42",
+ "decision":"no production promotion; compare AP, cost, FP, amount captured and operating constraints"
+}

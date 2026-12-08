@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "scope": {
+      "const": "development"
+    },
+    "dataset": {
+      "enum": [
+        "ulb",
+        "sparkov",
+        "ieee-cis"
+      ]
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "validation_start": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "development_end": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "splits": {
+      "type": "object",
+      "properties": {
+        "train": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "enum": [
+                "train.csv"
+              ]
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "file",
+            "rows",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "validation": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "enum": [
+                "validation.csv",
+                "val.csv"
+              ]
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "file",
+            "rows",
+            "sha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "train",
+        "validation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "scope",
+    "dataset",
+    "source_sha256",
+    "validation_start",
+    "development_end",
+    "splits"
+  ],
+  "additionalProperties": false
+}

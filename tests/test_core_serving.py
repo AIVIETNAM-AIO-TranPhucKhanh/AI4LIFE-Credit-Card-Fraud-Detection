@@ -352,3 +352,25 @@ def test_dashboard_offline_budget_table_matches_selected_profile(registry, monke
     app.radio[0].set_value("Chronological replay").run()
     assert app.selectbox[1].value == "v1"
     assert not app.exception
+
+
+def test_exact_and_adjacent_threshold_decisions(registry, monkeypatch):
+    import math
+
+    client = TestClient(create_app(registry))
+    threshold = registry.load("ulb", "v1")[0]["threshold"]
+    for risk, review in (
+        (math.nextafter(threshold, -math.inf), False),
+        (threshold, True),
+        (math.nextafter(threshold, math.inf), True),
+    ):
+        monkeypatch.setattr(
+            "src.pipeline.inference.risk_scores", lambda *a, value=risk: [value]
+        )
+        response = client.post(
+            "/predict",
+            json={"dataset": "ulb", "version": "v1", "transaction": records("ulb")[0]},
+        )
+        assert response.status_code == 200
+        assert response.json()["review_alert"] is review
+        assert response.json()["applied_threshold"].hex() == threshold.hex()

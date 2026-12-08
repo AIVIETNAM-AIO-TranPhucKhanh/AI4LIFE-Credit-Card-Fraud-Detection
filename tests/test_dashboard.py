@@ -11,6 +11,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from streamlit.testing.v1 import AppTest
+from test_team_protocol import synthetic_frame, write_team_fixture
 
 from dashboard.services import data_service
 from dashboard.services.analytics import (
@@ -35,6 +36,7 @@ from dashboard.services.model_service import (
     model_catalog,
     score,
     score_dataset,
+    score_rows,
 )
 from dashboard.ui import pages
 from src.preprocessing.team_catalog import TEAM_PROTOCOLS
@@ -50,40 +52,9 @@ def _pin(monkeypatch, path, protocol=TEAM_PROTOCOLS["ulb"]):
 
 
 def _standard_fixture(tmp_path):
-    tmp_path.mkdir(parents=True, exist_ok=True)
-    files = [{"path": "raw/ulb/synthetic.csv", "size_bytes": 1, "sha256": "a" * 64}]
-    splits = {}
-    for split, clocks, amounts, labels, offset in (
-        ("train", [0, 10, 12], [10, 2000, 20], [0, 1, 0], 0),
-        ("val", [64800, 65000], [70, 90], [0, 1], 3),
-    ):
-        path = tmp_path / f"{split}.csv"
-        pd.DataFrame({
-            "transaction_id": [f"ulb-{'a' * 20}-{offset + i}" for i in range(len(clocks))],
-            "time_seconds": clocks, "amount": amounts, "is_fraud": labels,
-        }).to_csv(path, index=False)
-        splits[split] = {
-            "role": "development", "file": path.name, "rows": len(clocks),
-            "frauds": sum(labels), "sha256": sha256(path.read_bytes()).hexdigest(),
-            "first_time_seconds": min(clocks), "last_time_seconds": max(clocks),
-        }
-    splits["test"] = {
-        "role": "final_test", "file": "test.csv", "rows": 2, "frauds": 1,
-        "sha256": "b" * 64, "first_time_seconds": 86400, "last_time_seconds": 86401,
-    }
-    manifest = tmp_path / "manifest.json"
-    manifest.write_text(json.dumps({
-        "dataset": "ulb", "split_version": 3,
-        "split_strategy": {"method": "chronological"},
-        "cutoffs_seconds": {"val": 64800, "test": 86400},
-        "source": {
-            "files": files,
-            "content_revision": sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:16],
-        },
-        "features": {"numeric": ["amount"], "categorical": []},
-        "splits": splits,
-    }), encoding="utf-8")
-    return manifest
+    train = synthetic_frame("ulb", [0, 10, 12]).assign(amount=[10, 2000, 20], is_fraud=[0, 1, 0])
+    valid = synthetic_frame("ulb", [64800, 65000], offset=len(train))
+    return write_team_fixture(tmp_path / "team", "ulb", train, valid, (64800, 86400))
 
 
 @pytest.mark.parametrize(
@@ -117,7 +88,7 @@ def test_same_transaction_scores_alone_and_in_batch_without_target(header, rows,
 
 
 def test_exact_cutoff_partial_labels_and_export_alignment():
-    # Kiểm tra phép phân tích khi fixture giả lập chỉ có nhãn cho một phần giao dịch.
+    # The analytics still supports partial labels in a synthetic analysis fixture.
     frame, fields = validate(pd.DataFrame({
         "time_seconds": [20, 21, 22, 23], "amount": [10, 20, 30, 40],
         "is_fraud": [0, 1, None, 1], "scan_score": list("xyzw"),
@@ -225,6 +196,7 @@ def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, mon
     model = models[-1]
     expected = inference.scoring_session(registry, "ulb", "fixture").score(raw)
     assert model.threshold == expected[0]["applied_threshold"]
+    assert score_rows(model, source.frame, source.fields) == expected
     np.testing.assert_allclose(score_dataset(model, source), [row["risk_score"] for row in expected])
     broken = open_upload("incomplete.csv", b"Amount,Time\n10,0")
     with pytest.raises(ValueError, match="Missing Core Engine inputs"):
@@ -294,7 +266,7 @@ def test_catalog_refuses_a_hardlinked_development_projection(tmp_path, monkeypat
     manifest = _standard_fixture(tmp_path)
     _pin(monkeypatch, manifest)
     validation = next(source for source in data_service.dataset_catalog().values() if source.split == "val")
-    (tmp_path / "alias.csv").hardlink_to(tmp_path / "val.csv")
+    (manifest.parent / "alias.csv").hardlink_to(manifest.with_name("val.csv"))
     with pytest.raises(ValueError, match="unaliased"):
         open_local("Validation", validation)
 

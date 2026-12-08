@@ -1,4 +1,3 @@
-# Quản lý bundle mô hình Core và kiểm tra tính toàn vẹn trước khi sử dụng.
 """Immutable bundles in an operator-controlled local directory. Joblib requires trust."""
 
 import copy
@@ -9,6 +8,7 @@ import math
 import os
 import re
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from threading import RLock
 
@@ -21,6 +21,33 @@ from src.features.native import (
 )
 
 DEFAULT_REGISTRY = "artifacts/core-v0.1.1/registry"
+SOURCE_ROOT = Path(__file__).resolve().parents[2]
+
+
+@lru_cache(maxsize=1)
+def _frozen_models():
+    document = json.loads((SOURCE_ROOT / "config/frozen-release.json").read_text())
+    return {
+        (item["dataset"], item["model_version"]): item for item in document["models"]
+    }
+
+
+def open_registry(root=None, *, frozen=None):
+    """Resolve operator settings consistently for CLI and API."""
+    if frozen is None:
+        mode = os.getenv("AI4LIFE_FROZEN_RELEASE", "0")
+        if mode not in ("0", "1"):
+            raise BundleError("AI4LIFE_FROZEN_RELEASE must be 0 or 1")
+        frozen = mode == "1"
+    if root is None:
+        root = os.getenv("AI4LIFE_REGISTRY")
+    if root is None and frozen:
+        raise BundleError(
+            "An explicit registry path is required for the frozen release"
+        )
+    return Registry(
+        root if root is not None else SOURCE_ROOT / DEFAULT_REGISTRY, frozen=frozen
+    )
 
 
 class ModelUnavailable(KeyError):
@@ -121,7 +148,8 @@ def _identity(path):
 
 
 class Registry:
-    def __init__(self, root):
+    def __init__(self, root, *, frozen=False):
+        self.frozen = frozen
         self.root = Path(root).resolve()
         self._cache = {}
         self._lock = RLock()
@@ -143,10 +171,22 @@ class Registry:
             return None
         return _token(_regular(pointer).read_text().strip())
 
+    def require_writable(self, dataset, version=None):
+        release_ids = _frozen_models()
+        if (
+            self.frozen
+            or (dataset, version) in release_ids
+            or any(os.path.lexists(self.root / ds / ver) for ds, ver in release_ids)
+        ):
+            raise BundleError(
+                "The frozen release registry and model versions are read-only"
+            )
+
     def publish(self, metadata, estimator, *, default=False):
         meta = dict(metadata)
         dataset = _token(meta.get("dataset"))
         version = _token(meta.get("model_version"))
+        self.require_writable(dataset, version)
         _validate(meta, dataset, version)
         _estimator_matches(estimator, meta["feature_names"])
         directory = self._directory(dataset)
@@ -169,8 +209,10 @@ class Registry:
             stage.rename(dest)
         if default:
             self.set_default(dataset, version)
+        return copy.deepcopy(meta)
 
     def set_default(self, dataset, version):
+        self.require_writable(dataset, version)
         metadata, _ = self.load(dataset, version)
         cold = metadata["feature_profile"] == SPARKOV_COLD_PROFILE
         directory = self._directory(dataset)
@@ -186,6 +228,11 @@ class Registry:
             Path(f.name).unlink(missing_ok=True)
 
     def _metadata(self, dataset, version):
+        _token(dataset)
+        _token(version)
+        pinned = _frozen_models().get((dataset, version)) if self.frozen else None
+        if self.frozen and pinned is None:
+            raise ModelUnavailable(version)
         directory = self._directory(dataset) / _token(version)
         if directory.is_symlink():
             raise BundleError("Invalid bundle directory")
@@ -194,7 +241,14 @@ class Registry:
         meta_file = _regular(directory / "metadata.json")
         contents = meta_file.read_bytes()
         checksum = _regular(directory / "metadata.sha256").read_text().strip()
-        if not hmac.compare_digest(hashlib.sha256(contents).hexdigest(), checksum):
+        digest = hashlib.sha256(contents).hexdigest()
+        if pinned is not None and not hmac.compare_digest(
+            digest, pinned["metadata_sha256"]
+        ):
+            raise BundleError(
+                "Frozen release metadata does not match its trusted digest"
+            )
+        if not hmac.compare_digest(digest, checksum):
             raise BundleError("Metadata checksum mismatch")
         try:
             meta = json.loads(contents)
@@ -203,10 +257,22 @@ class Registry:
         _validate(meta, dataset, version)
         if not re.fullmatch("[a-f0-9]{64}", str(meta.get("artifact_sha256"))):
             raise BundleError("Invalid artifact checksum")
+        if pinned is not None and (
+            meta["feature_profile"] != pinned["feature_profile"]
+            or meta["model_name"] != pinned["model_name"]
+            or meta["artifact_sha256"] != pinned["artifact_sha256"]
+            or float(meta["threshold"]).hex() != pinned["threshold_hex"]
+        ):
+            raise BundleError("Bundle is incompatible with the frozen release manifest")
         return directory, meta
 
     def list_models(self, *, verify_artifacts=False):
-        """Optionally omit unavailable bundles without deserializing their estimators."""
+        """List metadata. Optional artifact verification never deserializes a model."""
+        if self.frozen:
+            return [
+                self._listing(dataset, version, False, verify_artifacts)
+                for dataset, version in sorted(_frozen_models())
+            ]
         entries = []
         for dataset in sorted(RAW_FIELDS):
             directory = self._directory(dataset)
@@ -219,20 +285,30 @@ class Registry:
                 if child.name.startswith(".") or not child.is_dir():
                     continue
                 try:
-                    bundle, meta = self._metadata(dataset, child.name)
-                    if verify_artifacts:
-                        artifact = _regular(bundle / "estimator.joblib")
-                        if not hmac.compare_digest(_digest(artifact), meta["artifact_sha256"]):
-                            continue
+                    entry = self._listing(
+                        dataset, child.name, child.name in defaults, verify_artifacts
+                    )
                 except (BundleError, ModelUnavailable, OSError):
-                    if verify_artifacts:
-                        continue
-                    raise
-                entries.append({**meta, "is_default": child.name in defaults})
+                    if not verify_artifacts:
+                        raise
+                    continue
+                entries.append(entry)
         return entries
+
+    def _listing(self, dataset, version, default, verify_artifacts):
+        directory, meta = self._metadata(dataset, version)
+        if verify_artifacts:
+            artifact = _regular(directory / "estimator.joblib")
+            if not hmac.compare_digest(_digest(artifact), meta["artifact_sha256"]):
+                raise BundleError("Estimator checksum mismatch")
+        if self.frozen:
+            meta["score_kind"] = "platt_probability"
+        return {**meta, "is_default": default}
 
     def load(self, dataset, version=None, *, cold=False):
         if version is None:
+            if self.frozen:
+                raise ModelUnavailable("An explicit frozen model version is required")
             version = self._default(dataset, cold=cold)
             if version is None:
                 raise ModelUnavailable(f"No default for {dataset}")

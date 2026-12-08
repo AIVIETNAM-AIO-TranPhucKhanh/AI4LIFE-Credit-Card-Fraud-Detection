@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from src.features import ieee_native as ieee
-from src.preprocessing.training_data import TIME_COLUMN, _fraction_cuts
+from src.preprocessing.r1_protocol import fraction_cuts
 
 
 @contextmanager
@@ -46,7 +46,7 @@ def load(path):
         raise ValueError(
             "IEEE-CIS requires unique IDs and the chronologically ordered source"
         )
-    start, stop = _fraction_cuts(pd.DataFrame({TIME_COLUMN: times}), (0.70, 0.85))
+    start, stop = fraction_cuts(times, (0.70, 0.85))
     with training_table(path) as handle:
         frame = pd.read_csv(
             handle,

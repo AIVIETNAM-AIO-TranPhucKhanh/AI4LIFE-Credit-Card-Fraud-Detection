@@ -1,6 +1,4 @@
 # Đọc báo cáo của Core và ghép các bundle dùng chung bộ giao dịch phát triển.
-import hashlib
-import json
 import os
 import re
 from dataclasses import dataclass
@@ -13,6 +11,7 @@ import streamlit as st
 from dashboard.services.data_service import ROOT
 from dashboard.services.model_service import registered_bundles
 from src.evaluation.core import BUDGETS, DEFAULT_REPORTS, budget_count
+from src.evaluation.report_contract import read_dashboard_report, report_matches_bundle
 
 MODEL_NAMES = {
     "dummy": "Dummy Classifier",
@@ -20,6 +19,9 @@ MODEL_NAMES = {
     "catboost": "CatBoost",
     "isolation_forest": "Isolation Forest",
     "lightgbm": "LightGBM",
+    "random_forest": "Random Forest",
+    "mlp": "MLP",
+    "xgboost": "XGBoost",
 }
 METRICS = {
     "AP": ("average_precision", False),
@@ -154,12 +156,10 @@ def _stamp(path: Path) -> tuple[int, ...] | None:
     return None
 
 @st.cache_data(show_spinner=False, max_entries=64)
-def _report(path: Path, stamps: tuple) -> tuple[dict, str, dict]:
-    manifest_bytes = path.with_name("data-manifest.json").read_bytes()
-    manifest, report = json.loads(manifest_bytes), json.loads(path.read_bytes())
-    if not isinstance(manifest, dict) or not isinstance(report, dict):
-        raise TypeError("Invalid Core report")
-    return manifest, hashlib.sha256(manifest_bytes).hexdigest(), report
+def _report(path: Path, split: str, stamps: tuple) -> tuple[dict, str, dict]:
+    manifest, report = read_dashboard_report(path, split)
+    return manifest, report["manifest_sha256"], report
+
 
 def _scope(
     path: Path, split: str, manifest: dict, digest: str, report: dict
@@ -198,7 +198,6 @@ def _candidates(
             continue
         bundle = entries.get((scope.dataset, scope.profile, name, version))
         alerts = row.get("n_alerts")
-        threshold = row.get("threshold")
         if (
             bundle is None
             or bundle["data_fingerprint"] != manifest.get("source_sha256")
@@ -206,12 +205,7 @@ def _candidates(
                 bundle.get("catalog_sha256") is not None
                 and bundle["catalog_sha256"] != manifest.get("catalog_sha256")
             )
-            or type(threshold) not in (float, int)
-            or bundle["threshold"] != threshold
-            or float(bundle["threshold"]).hex() != float(threshold).hex()
-            or row.get("artifact_sha256", bundle["artifact_sha256"]) != bundle["artifact_sha256"]
-            or row.get("score_semantics", bundle["score_semantics"]) != bundle["score_semantics"]
-            or row.get("threshold_operator", ">=") != ">="
+            or not report_matches_bundle(row, bundle)
             or type(alerts) is not int
             or not 0 <= alerts <= scope.rows
             or row.get("cohort", "full") != scope.cohort
@@ -273,8 +267,8 @@ def comparison_catalog(root: Path = ROOT) -> dict[Scope, dict[str, Candidate]]:
                 stamps = (_stamp(file), _stamp(file.with_name("data-manifest.json")))
                 if None in stamps:
                     break
-                manifest, digest, report = _report(file, stamps)
-            except (OSError, TypeError, ValueError):
+                manifest, digest, report = _report(file, split, stamps)
+            except (OSError, KeyError, TypeError, ValueError):
                 break
             scope = _scope(file, split, manifest, digest, report)
             if scope is None:

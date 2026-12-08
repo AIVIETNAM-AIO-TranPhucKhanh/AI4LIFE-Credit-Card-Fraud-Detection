@@ -20,6 +20,7 @@ class Model:
     registry_path: Path | None = None
     threshold: float | None = None
     history: bool = False
+    score_description: str = "Synthetic review priority"
 
     @property
     def demo(self) -> bool:
@@ -36,9 +37,13 @@ def registered_bundles(root: Path = ROOT, *, verify_artifacts: bool = False) -> 
 
     from src.models.registry import DEFAULT_REGISTRY, BundleError, ModelUnavailable
 
-    path = Path(os.getenv("AI4LIFE_REGISTRY", str(root / DEFAULT_REGISTRY))).resolve()
+    frozen = os.getenv("AI4LIFE_FROZEN_RELEASE", "0")
+    configured = os.getenv("AI4LIFE_REGISTRY")
+    if configured is None and frozen == "0":
+        configured = str(root / DEFAULT_REGISTRY)
     try:
-        return path, _registry(path).list_models(verify_artifacts=verify_artifacts)
+        registry = _registry(configured, frozen)
+        return registry.root, registry.list_models(verify_artifacts=verify_artifacts)
     except (BundleError, ModelUnavailable, OSError) as error:
         raise ValueError(f"Could not read the Core Engine registry. {error}") from error
 
@@ -64,16 +69,19 @@ def model_catalog(root: Path = ROOT) -> list[Model]:
                 registry_path=path,
                 threshold=entry["threshold"],
                 history=profile == SPARKOV_HISTORY_PROFILE,
+                score_description=entry["score_semantics"],
             )
         )
     return models
 
 
 @st.cache_resource(show_spinner=False, max_entries=4)
-def _registry(path: Path):
-    from src.models.registry import Registry
+def _registry(path: str | None, frozen: str):
+    from src.models.registry import BundleError, open_registry
 
-    return Registry(path)
+    if frozen not in ("0", "1"):
+        raise BundleError("AI4LIFE_FROZEN_RELEASE must be 0 or 1")
+    return open_registry(path, frozen=frozen == "1")
 
 
 def _baseline(frame: pd.DataFrame, fields: Fields, kind: str) -> np.ndarray:
@@ -100,24 +108,42 @@ def _core_session(model: Model, fields: Fields):
     if fields.family.casefold() != model.dataset:
         raise ValueError(f"{model.name} requires native {model.dataset} transaction fields.")
     try:
-        return scoring_session(
-            _registry(model.registry_path), model.dataset, model.version, history=model.history
+        session = scoring_session(
+            _registry(str(model.registry_path), os.getenv("AI4LIFE_FROZEN_RELEASE", "0")),
+            model.dataset, model.version, history=model.history,
         )
+        if float(session.metadata["threshold"]).hex() != float(model.threshold).hex():
+            raise ValueError("Reload the model selection because its decision policy changed.")
+        return session
     except (OSError, ImportError, ModelUnavailable) as error:
         raise ValueError(f"Could not load the Core Engine bundle for {model.name}.") from error
 
 
-def _core_scores(session, frame: pd.DataFrame) -> np.ndarray:
+def _native_fields(session, frame):
     from src.features.native import OPTIONAL_FIELDS
 
-    # Gửi các cột Core chấp nhận để nhãn và cột thống kê của dashboard nằm ngoài inference.
     required = session.metadata["raw_fields"]
     missing = [column for column in required if column not in frame]
     if missing:
         raise ValueError(f"Missing Core Engine inputs: {', '.join(missing[:8])}.")
     optional = [column for column in OPTIONAL_FIELDS[session.dataset] if column in frame]
-    rows = session.score(frame.loc[:, [*required, *optional]])
+    return frame.loc[:, [*required, *optional]]
+
+
+def _core_scores(session, frame: pd.DataFrame) -> np.ndarray:
+    rows = session.score(_native_fields(session, frame))
     return np.asarray([row["risk_score"] for row in rows], dtype=float)
+
+
+def score_rows(model: Model, frame: pd.DataFrame, fields: Fields, *, history=None):
+    """Return the canonical Core decision records for a single or ordered batch."""
+    session = _core_session(model, fields)
+    target = _native_fields(session, frame)
+    if history is not None:
+        if not model.history or len(target) != 1:
+            raise ValueError("Seed history only for one target with a Sparkov history model.")
+        session.seed_sparkov(_native_fields(session, history), target)
+    return session.score(target)
 
 
 def score(model: Model, frame: pd.DataFrame, fields: Fields) -> np.ndarray:
@@ -146,5 +172,8 @@ def score_dataset(model: Model, dataset: Dataset) -> np.ndarray:
 
     # Kiểm tra bundle qua registry trước khi dùng lại kết quả chấm điểm trong bộ nhớ đệm.
     session = _core_session(model, dataset.fields)
-    identity = (session.metadata["artifact_sha256"], tuple(session.metadata["feature_names"]))
+    identity = (
+        session.metadata["artifact_sha256"], tuple(session.metadata["feature_names"]),
+        float(session.metadata["threshold"]).hex(), session.metadata["score_semantics"],
+    )
     return cached_scores(model, dataset.token, dataset.frame, dataset.fields, identity, session)

@@ -1,4 +1,3 @@
-# Chạy suy luận Core từ dòng lệnh và chỉ công bố CSV sau khi chấm xong cả tệp.
 """Local model discovery, single scoring, batch scoring and ordered CSV replay."""
 
 import argparse
@@ -9,10 +8,9 @@ import tempfile
 from pathlib import Path
 
 from src.models.registry import (
-    DEFAULT_REGISTRY,
     BundleError,
     ModelUnavailable,
-    Registry,
+    open_registry,
 )
 from src.pipeline.inference import (
     InputError,
@@ -30,9 +28,16 @@ def predict_csv(session, source, destination, chunk_size, replay):
         raise InputError("Chunk size must be between 1 and 100000.")
     if destination.exists():
         raise InputError("Output already exists; choose a new file.")
-    with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".predictions-") as stage:
-        temporary = Path(stage) / "predictions.csv"
-        with temporary.open("w", newline="", encoding="utf-8") as output:
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        newline="",
+        encoding="utf-8",
+        dir=destination.parent,
+        prefix=".predictions-",
+        delete=False,
+    ) as output:
+        temporary = Path(output.name)
+        try:
             writer = None
             last_time = None
             count = 0
@@ -46,9 +51,12 @@ def predict_csv(session, source, destination, chunk_size, replay):
                         writer.writeheader()
                     writer.writerows(rows)
                     count += len(rows)
-        # Đóng tệp trước khi tạo liên kết trên Windows. Hard link giữ nguyên kết quả đã có.
-        os.link(temporary, destination)
-        return count
+            output.flush()
+            # Hard-link publication cannot replace another concurrent writer's output.
+            os.link(temporary, destination)
+            return count
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def main(argv=None):
@@ -56,8 +64,9 @@ def main(argv=None):
     parser.add_argument(
         "--registry",
         type=Path,
-        default=os.getenv("AI4LIFE_REGISTRY", DEFAULT_REGISTRY),
+        help="Registry directory (or AI4LIFE_REGISTRY).",
     )
+    parser.add_argument("--frozen", action="store_true", default=None)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("models", help="List available local bundles.")
     for name in ("single", "batch", "replay"):
@@ -81,8 +90,8 @@ def main(argv=None):
             command.add_argument("--output", type=Path, required=True)
             command.add_argument("--chunk-size", type=int, default=4096)
     args = parser.parse_args(argv)
-    registry = Registry(args.registry)
     try:
+        registry = open_registry(args.registry, frozen=args.frozen)
         if args.command == "models":
             result = registry.list_models()
         else:

@@ -1,0 +1,47 @@
+{
+  "protocol": "core-finalization-development-v1",
+  "baseline_commit": "a31951fb6e52e0d8b7cb5503fc3c50342c616034",
+  "seed": 42,
+  "threads": 4,
+  "inner_fit_fraction": 0.70,
+  "refit_fraction": 0.85,
+  "operating_budget": 0.005,
+  "max_seconds_per_trial": 360,
+  "min_category_frequency": 64,
+  "max_categories": 32,
+  "device": "cpu",
+  "families": {
+    "random_forest": [
+      {"n_estimators": 80, "max_depth": 12, "min_samples_leaf": 3, "max_samples": 0.65},
+      {"n_estimators": 120, "max_depth": 18, "min_samples_leaf": 2, "max_samples": 0.65}
+    ],
+    "xgboost": [
+      {"n_estimators": 160, "max_depth": 4, "learning_rate": 0.08},
+      {"n_estimators": 240, "max_depth": 6, "learning_rate": 0.06}
+    ],
+    "lightgbm": [
+      {"n_estimators": 160, "num_leaves": 23, "max_depth": 5, "learning_rate": 0.08},
+      {"n_estimators": 240, "num_leaves": 47, "max_depth": 8, "learning_rate": 0.06}
+    ],
+    "mlp": [
+      {"hidden_layer_sizes": [32], "max_iter": 8, "alpha": 0.001},
+      {"hidden_layer_sizes": [64, 24], "max_iter": 14, "alpha": 0.002}
+    ],
+    "autoencoder": [
+      {"width": 48, "bottleneck": 8, "epochs": 5},
+      {"width": 72, "bottleneck": 16, "epochs": 8}
+    ],
+    "isolation_forest": [
+      {"n_estimators": 80, "max_samples": 256},
+      {"n_estimators": 160, "max_samples": 2048}
+    ],
+    "logistic": [
+      {"C": 0.1, "class_weight": "balanced", "max_iter": 250},
+      {"C": 1.0, "class_weight": "balanced", "max_iter": 250}
+    ],
+    "catboost": [
+      {"iterations": 160, "depth": 5, "learning_rate": 0.08, "l2_leaf_reg": 8},
+      {"iterations": 240, "depth": 7, "learning_rate": 0.06, "l2_leaf_reg": 8}
+    ]
+  }
+}

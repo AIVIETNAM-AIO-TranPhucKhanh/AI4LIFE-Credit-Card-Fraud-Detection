@@ -17,9 +17,9 @@ from src.features.native import (
     _sparkov_dates,
 )
 from src.preprocessing.ieee_development import load as _ieee
+from src.preprocessing.r1_protocol import SPARKOV_VALIDATION_MONTHS, ulb_cuts
 from src.preprocessing.source_identity import DEVELOPMENT_SHA256
 from src.preprocessing.sparkov import LABEL_COLUMN, TEST_FILE, TIMESTAMP_COLUMN
-from src.preprocessing.training_data import SPARKOV_VALIDATION_MONTHS, ulb_cuts
 
 
 def _check_header(stream, dataset, label):
@@ -167,11 +167,13 @@ def load_development(dataset, path: Path, *, ulb_cohort="quarantine"):
             "sparkov": _sparkov,
             "ieee-cis": _ieee,
         }[dataset](handle)
-    return finish_development(dataset, train, valid, label, manifest, source, ulb_cohort=ulb_cohort)
+    return finish_development(
+        dataset, train, valid, label, manifest, source, ulb_cohort=ulb_cohort
+    )
 
 
 def finish_development(dataset, train, valid, label, manifest, source, *, ulb_cohort):
-    """Áp dụng cùng quy tắc cohort và nhãn cho cả hai nguồn development."""
+    """Apply the shared development-only cohort and label rules after loading."""
     if ulb_cohort not in ("quarantine", "full"):
         raise ValueError("Invalid ULB validation cohort")
     if dataset == "ulb":

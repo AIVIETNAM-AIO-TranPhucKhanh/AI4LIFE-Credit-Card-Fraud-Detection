@@ -1,4 +1,4 @@
-"""Mở các tập development từ manifest KAN-36 v3 được Data Owner cấp pin."""
+"""Open standard development projections from a custodian-pinned KAN-36 v3 manifest."""
 
 import csv
 import hashlib
@@ -124,7 +124,7 @@ def _csv_frame(handle):
     if len(header) != len(set(header)) or not _REQUIRED.issubset(header):
         raise ValueError("Invalid team standard CSV header")
     handle.seek(0)
-    # Giữ nguyên mã danh mục và ID như "001" hoặc "NA".
+    # Preserve categoricals and IDs such as "001" or "NA" literally.
     return pd.read_csv(handle, dtype="string", keep_default_na=False)
 
 
@@ -133,7 +133,7 @@ def _stamp(info):
 
 
 class TeamDevelopmentCatalog:
-    """Chỉ đọc tệp train và validation đã pin theo protocol của nhóm."""
+    """Read only pinned train/validation files, with a separate team cohort identity."""
 
     def __init__(self, manifest, expected_sha256, dataset, *, protocol):
         if protocol is None or TEAM_PROTOCOLS.get(dataset) != protocol:
@@ -207,7 +207,7 @@ class TeamDevelopmentCatalog:
             if item["file"].endswith(".csv"):
                 frame = _csv_frame(handle)
             else:
-                # Đọc Parquet trên cùng bộ mô tả tệp đã được kiểm tra.
+                # The Parquet reader uses the same descriptor after admission.
                 frame = pd.read_parquet(handle)
             if initial != _stamp(os.fstat(handle.fileno())):
                 raise ValueError("Team development file changed while reading")

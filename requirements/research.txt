@@ -1,0 +1,7 @@
+-r test.txt
+nbformat==5.11.1
+nbclient==0.11.0
+ipykernel==7.4.0
+matplotlib-inline==0.2.2
+pillow==13.0.0
+torch==2.9.1; platform_system == "Darwin" and platform_machine == "arm64"

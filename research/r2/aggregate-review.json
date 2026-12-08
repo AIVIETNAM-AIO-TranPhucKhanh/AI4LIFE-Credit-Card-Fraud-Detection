@@ -1,0 +1,55 @@
+{
+  "state": "review_copy_pending_publication_approval",
+  "scope": "retrospective development only",
+  "type": "selected aggregate results",
+  "results": [
+    {
+      "experiment": "sparkov-history",
+      "estimate": 0.09901203069520523,
+      "interval": [
+        0.06238903041370341,
+        0.13166633548649057
+      ],
+      "metric": "mean paired fold AP delta",
+      "cohort_rows": 79593
+    },
+    {
+      "experiment": "sparkov-tuning",
+      "estimate": -0.005538091074172968,
+      "interval": [
+        -0.017267191417867808,
+        0.012598527436377523
+      ],
+      "metric": "mean paired fold AP delta",
+      "cohort_rows": 79593
+    },
+    {
+      "experiment": "sparkov-category-outage36h",
+      "reference": 0.7605957277558759,
+      "alternative": 0.77206941210809,
+      "metric": "mean fold AP"
+    },
+    {
+      "experiment": "sparkov-operating-transfer",
+      "cohort_rows": 140356,
+      "metric": "row count of transfer evaluation after embargo"
+    },
+    {
+      "experiment": "sparkov-weak-label",
+      "reference": 0.8148894811686166,
+      "alternative": 0.22562311379306754,
+      "metric": "AP (different label-information regimes)"
+    },
+    {
+      "experiment": "ieee-cis-transaction-pilot",
+      "model": "CatBoost",
+      "estimate": 0.005471308201295377,
+      "interval": [
+        -0.0008222363372563036,
+        0.012799254439122207
+      ],
+      "metric": "mean paired fold AP delta",
+      "cohort_rows": 79073
+    }
+  ]
+}

@@ -57,7 +57,7 @@ class DevelopmentSource:
 
 
 def _configured_sources(split: str):
-    """Đọc các nguồn development và pin do người vận hành cấu hình."""
+    """Read the operator's list of development sources and their out-of-band pins."""
     try:
         entries = json.loads(os.getenv("AI4LIFE_DEVELOPMENT_CATALOGS", "[]"))
     except json.JSONDecodeError as error:
@@ -81,7 +81,7 @@ def _admitted(source):
 
 
 def dataset_catalog(_data_dir: Path = DATA_DIR) -> dict[str, DevelopmentSource]:
-    # Giữ tham số cũ cho bên gọi. Chỉ liệt kê catalog do người vận hành cấu hình.
+    # Retain the caller's optional root argument. Discovery is exclusively operator-configured.
     catalog = {}
     for train in _configured_sources("train"):
         try:
@@ -129,6 +129,25 @@ def validate(frame: pd.DataFrame) -> tuple[pd.DataFrame, Fields]:
     return frame, fields
 
 
+def _read(source: Path | TextIOWrapper, *, include_labels: bool = True) -> tuple[pd.DataFrame, Fields]:
+    # Đọc mã định danh dưới dạng chuỗi để giữ nguyên mã dài và các số 0 ở đầu.
+    id_types = dict.fromkeys((*IDS, sparkov.CARD_COLUMN, "zip"), "string")
+    labels = {name.casefold() for name in LABELS}
+    usecols = None if include_labels else lambda name: name.strip().casefold() not in labels
+    # CSV của Core giữ nguyên chuỗi đầu vào. Chỉ chuyển các cột số khi kiểm tra hoặc tạo đặc trưng.
+    dtypes = id_types if include_labels else "string"
+    return validate(
+        pd.read_csv(
+            source,
+            dtype=dtypes,
+            low_memory=False,
+            encoding="utf-8-sig",
+            usecols=usecols,
+            keep_default_na=include_labels,
+        )
+    )
+
+
 def open_local(name: str, source: DevelopmentSource) -> Dataset:
     if source.split not in DEVELOPMENT_SPLITS:
         raise ValueError("Choose a train or validation split.")
@@ -146,7 +165,6 @@ def open_local(name: str, source: DevelopmentSource) -> Dataset:
 @st.cache_data(show_spinner=False, max_entries=4)
 def read_upload(token: str, _content: bytes) -> tuple[pd.DataFrame, Fields]:
     # CSV tải lên chỉ phục vụ chấm điểm. Bỏ cột nhãn ngay khi đọc.
-    labels = {name.casefold() for name in LABELS}
     with TextIOWrapper(BytesIO(_content), encoding="utf-8-sig", newline="") as source:
         try:
             header = [name.strip().casefold() for name in next(csv.reader(source, strict=True), [])]
@@ -155,11 +173,7 @@ def read_upload(token: str, _content: bytes) -> tuple[pd.DataFrame, Fields]:
         if not header or len(set(header)) != len(header):
             raise ValueError("The transaction CSV needs a header with distinct columns.")
         source.seek(0)
-        frame = pd.read_csv(
-            source, dtype="string", keep_default_na=False, low_memory=False,
-            usecols=lambda name: name.strip().casefold() not in labels,
-        )
-    return validate(frame)
+        return _read(source, include_labels=False)
 
 
 def open_upload(name: str, content: bytes) -> Dataset:

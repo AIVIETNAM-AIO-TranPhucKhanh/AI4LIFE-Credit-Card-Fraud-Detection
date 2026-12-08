@@ -1,0 +1,8 @@
+{
+ "purpose":"Secondary equal-compute forward comparison, no further outer refits",
+ "fractions":[[0.50,0.65],[0.70,0.85]],"training_row_cap":80000,
+ "selection":"mean over both windows of 0.7*AP+0.3*Recall@0.5%, tie by config order",
+ "family_grid":"all two configurations in config/finalization.json, dummy prior once",
+ "seed":42,"threads":4,"worker_deadline_seconds":360,
+ "sampling":"uniform without replacement within fit block, identical subset for every family"
+}

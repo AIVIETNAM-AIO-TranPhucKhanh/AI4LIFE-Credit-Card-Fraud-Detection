@@ -1,4 +1,3 @@
-# Kiểm thử nguồn phát triển, phép biến đổi đặc trưng và thứ tự thời gian của Core.
 from hashlib import sha256
 
 import numpy as np
@@ -211,18 +210,14 @@ def test_development_pins_content_before_parse(tmp_path, admit_development_fixtu
     assert load_development("sparkov", renamed)[-1]["source_id"] == "synthetic-fixture"
     reserved = tmp_path / "fraudTest.csv"
     reserved.write_text("unknown source")
-    renamed_holdout = reserved.rename(tmp_path / "renamed-holdout.csv")
-    with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
-        load_development("sparkov", renamed_holdout)
-
-
-def test_development_verifies_content_through_symlinks(tmp_path, file_symlink):
-    renamed_holdout = tmp_path / "renamed-holdout.csv"
-    renamed_holdout.write_text("unknown source")
     alias = tmp_path / "alias.csv"
-    file_symlink(alias, renamed_holdout)
-    with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
-        load_development("sparkov", alias)
+    alias.symlink_to(reserved)
+    for path in [alias, reserved.rename(tmp_path / "renamed-holdout.csv")]:
+        if path == alias:
+            alias.unlink()
+            alias.symlink_to(tmp_path / "renamed-holdout.csv")
+        with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
+            load_development("sparkov", path)
 
 
 @pytest.mark.parametrize("window", [3600, 86400, 604800])
@@ -244,7 +239,7 @@ def test_sparkov_exact_window_and_tied_order(window):
 def test_ulb_shared_and_native_keep_audited_group_start(
     tmp_path, admit_development_fixture
 ):
-    from src.preprocessing.training_data import load_training_splits
+    from src.preprocessing.legacy_training_data import load_training_splits
 
     events = ulb().iloc[:13].copy()
     events["Time"] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11]

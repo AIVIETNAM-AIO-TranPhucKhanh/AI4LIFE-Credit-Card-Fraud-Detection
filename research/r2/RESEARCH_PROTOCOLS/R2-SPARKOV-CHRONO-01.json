@@ -1,0 +1,117 @@
+{
+  "protocol_id": "R2-SPARKOV-CHRONO-01",
+  "registered_utc": "2026-12-07T22:29:27.374767+00:00",
+  "scope": "new retrospective development research on actual published simulated Sparkov official train CSV; no independent test or PR12 team-v3 experiment",
+  "source": {
+    "bytes": 351238196,
+    "sha256": "fd7139200dbfcbed0b6742bbe05a4f1abce532c4fef20918228a651647a3e75d",
+    "evidence": "package/payload/repo/src/preprocessing/source_identity.py; experiments/optimization-r1/decisions/sparkov-cold/manifest.json; external Owner receipt; current master section 9",
+    "reserved_files_opened": false
+  },
+  "permitted_other_inputs": "freeze candidate manifest, verified Sparkov bundles, non-row-level R1 aggregate records incl ULB/IEEE; no access to mixed or holdout sources",
+  "cohort": "four disjoint 7-day event windows starting 2020-05-24, 2020-05-31, 2020-06-07, 2020-06-14 at local dataset clock 00:00, excluding 21 June partial day; same transactions for all configurations; no timezone invention",
+  "roles_relative_days_to_eval_start": {
+    "train": [
+      -146,
+      -42
+    ],
+    "gap1": [
+      -42,
+      -35
+    ],
+    "calibration": [
+      -35,
+      -21
+    ],
+    "gap2": [
+      -21,
+      -14
+    ],
+    "policy": [
+      -14,
+      -7
+    ],
+    "gap3": [
+      -7,
+      0
+    ],
+    "eval": [
+      0,
+      7
+    ]
+  },
+  "inner_hpo": "last 14d of train for validation, exclude preceding 7d from inner fit. Two equally funded LightGBM configs num_leaves 15 vs 31 with n_estimators=90, learning_rate=.08, min_child_samples=50, 2 threads fixed. Select 31 only if tuning AP exceeds 15 by .002; refit full outer train. Report fixed 15 separately. No stochastic subsampling.",
+  "label_maturity": "seven days assumed, not measured. No label features. Each prior role labels would be known at start of next. Future-fold labels allowed only once mature",
+  "groups": {
+    "native": [
+      "amt",
+      "log_amount",
+      "category",
+      "is_online"
+    ],
+    "temporal": [
+      "native",
+      "hour",
+      "day_of_week",
+      "is_night"
+    ],
+    "behavioral": [
+      "temporal",
+      "12 R1 strict-prior Sparkov history features; source stream starts 2019-01-01, past unlabeled events including embargo usable for state"
+    ]
+  },
+  "models": [
+    "dummy prior on native",
+    "LogisticRegression(C=1,max_iter=400), standardize continuous and one-hot category with train only at each fit, native/temporal/behavioral",
+    "LightGBM fixed and tuned on all 3 groups, train-only category vocabulary, unseen = -1",
+    "two frozen R1 models replayed on identical evaluation rows with exact published thresholds; model-level comparison descriptive given training horizon, rerun feature/model pairs within R2 for attribution"
+  ],
+  "calibration": "new Platt logistic on logit of clipped base scores fit only on calibration window (C=1); skip dummy transformation; reject absent required classes",
+  "policy": "primary threshold calibrated from genuine scores of prior policy role, conservative empirical FPR cap 0.001, use inclusive >= with whole ties, thresholds for 0.01 and 0.05 only sensitivity. TopK descriptive budget 0.005 and 0.01, floor, tie-break ascending trans_num; no threshold fit on evaluation. Report oracle recall at fixed empirical eval FPR distinctly as ranking diagnostic.",
+  "frozen_policy_experiment": "entire R1 outer scores reconstructed from verified development-only source. Verify exact digests. Select fixed-FPR alternatives (0.001/0.01/0.05) on first 30 elapsed days of outer after 2020-03-21 12:14:41; apply after a further 7-day maturity embargo to end. Compare locked policy and alternatives on same remaining events. Lower false alarms by 10% relative while losing <=.01 absolute recall and <=.02 captured amount fraction as screening rule, not business approval.",
+  "primary_hypothesis": "H1 behavioral features improve pooled average of 4 fold AP by >=0.01 over temporal LightGBM (fixed15), lower 95% interval >0; H2 tuning gains >=.005 AP over fixed15 temporal, lower interval >0. H3 operating policy transferred from previous calibration period reduces FP burden within specified recall and amount margins.",
+  "statistics": "report fold metrics, pooled transaction metrics descriptively, paired bootstrap exact aligned scores, temporal nonoverlapping two-day chunks within each of four folds (last singleton allowed) as sensitivity to daily resampling; resample groups within each fold, report 95% percentile effect on mean fold AP, 300 draws seed 23127, one-day sensitivity. Exploratory only. No Friedman/Nemenyi across overlapping training folds. Two primary comparisons Holm family at 0.05 only if sufficient independent evidence; descriptive CIs in this single simulated environment do not justify promotion.",
+  "metrics": [
+    "AP",
+    "trapezoidal PR-AUC (sklearn PR curve/auc)",
+    "ROC AUC",
+    "Brier",
+    "log loss",
+    "accuracy",
+    "precision",
+    "recall",
+    "F1",
+    "FPR",
+    "FPR at fixed recall (descriptive)",
+    "recall at fixed FPR empirical ties",
+    "Recall@K",
+    "Precision@K",
+    "fraud amount recall",
+    "alert rate"
+  ],
+  "infeasibility": "empty interval or single label in any non-embargo role -> mark fold infeasible. If <3 feasible fold windows, no pooled inference. Stop on hash mismatch, duplicate IDs, class/temporal errors, or failed integrity. No widening permissions.",
+  "seed": 23127,
+  "budget": {
+    "cpu_threads": 2,
+    "rss_gib": 6,
+    "initial_minutes": 25,
+    "disk_gib": 2,
+    "max_hpo_configs_per_group_fold": 2,
+    "cloud_cost": 0
+  },
+  "promotion": "no automatic replacement. Consider new candidate only with >=.01 AP uplift over strongest feasible matched contextual reference AND no >.01 recall loss or >.02 amount capture loss within FP envelope across >=3 folds. New R2 results cannot prove independent generalization. No artifact release or business acceptance.",
+  "locked_comparators": {
+    "opt-r1-sparkov-cold-platt": {
+      "threshold_hex": "0x1.7604388330eefp-1",
+      "audit_score_sha256": "6fdc00cfe1c878b9a93ef64cc4186fd43ad5b3f995edf5e88fecf25cf4469ab2",
+      "metadata_sha256": "e0629bcf1b1815ec4819eed0ddfb785ab4fda915044ed41720bdff6243e09792",
+      "artifact_sha256": "cc5dfcf0bd7d874712fb8e5c802c4a6f4d3d4ebeb410182394a470ceeeb22691"
+    },
+    "opt-r1-sparkov-history-platt": {
+      "threshold_hex": "0x1.ef8c2d80593e3p-1",
+      "audit_score_sha256": "e50ba4814c4e26f30bfd9d8f5bda47457bc81fed01c3bc0c0519880b0e45ef1a",
+      "metadata_sha256": "b57594b027ce3a9f81ea61f0ce55aac24e066a8dbd9a6a460ac7ac048a9a28c1",
+      "artifact_sha256": "c8310e187fdde64847e1654dbdd7a89fb331adde9c0cbd0d95fdedce6df70608"
+    }
+  }
+}

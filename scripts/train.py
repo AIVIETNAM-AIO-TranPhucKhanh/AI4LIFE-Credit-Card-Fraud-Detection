@@ -1,4 +1,5 @@
-# Chạy lệnh huấn luyện Core và lưu báo cáo so sánh trên dữ liệu phát triển.
+"""Train and compare native candidates on development data, then register the winner."""
+
 import argparse
 from pathlib import Path
 
@@ -16,9 +17,11 @@ from src.training.core import (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=tuple(AMOUNT_FIELDS), required=True)
-    sources = parser.add_mutually_exclusive_group(required=True)
-    sources.add_argument("--data", type=Path, help="Historical verified source")
-    sources.add_argument("--catalog", type=Path, help="Custodian-pinned development catalog")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--catalog", type=Path, help="Custodian-pinned development catalog"
+    )
+    source.add_argument("--data", type=Path, help="Historical verified source")
     parser.add_argument("--catalog-sha256", help="Externally trusted catalog pin")
     parser.add_argument(
         "--run-id", required=True, help="New local experiment identifier"
@@ -28,12 +31,12 @@ def main():
     )
     parser.add_argument("--registry", type=Path, default=Path(DEFAULT_REGISTRY))
     parser.add_argument("--reports", type=Path, default=DEFAULT_REPORTS)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument(
         "--report-training",
         action="store_true",
-        help="Also export in-sample metrics at the thresholds set on validation",
+        help="Also report in-sample metrics at validation thresholds",
     )
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument(
         "--cold",
         action="store_true",
@@ -51,8 +54,8 @@ def main():
         args.models,
         args.config,
         cold=args.cold,
-        report_training=args.report_training,
         catalog_sha256=args.catalog_sha256,
+        report_training=args.report_training,
     )
     print(
         f"Selected {result['winner']}; comparison: "

@@ -5,7 +5,7 @@ import streamlit as st
 
 from dashboard.services.analytics import evaluate, labeled_scores, report, scored_csv
 from dashboard.services.data_service import LABELS, Dataset, open_upload, validate
-from dashboard.services.model_service import Model, score, score_dataset
+from dashboard.services.model_service import Model, score, score_dataset, score_rows
 from dashboard.ui.charts import risk_histogram, threshold_plot, transaction_activity
 from dashboard.ui.components import (
     confusion,
@@ -76,15 +76,11 @@ def _input_value(frame: pd.DataFrame, column: str, value):
 def single(dataset: Dataset, cfg: Controls) -> dict | None:
     threshold = cfg.scoring_threshold
     page_header("Single transaction check", dataset.name, cfg.model, threshold)
-    if cfg.model.history:
-        empty_state(
-            "Choose a cold-start model",
-            "Use a Sparkov cold-start bundle for single transactions. History bundles score ordered batches.",
-            "credit_score",
-        )
-        return None
     source_key = widget_id(dataset.token)
     fields = dataset.fields
+    prior = None
+    if cfg.model.history:
+        prior = st.file_uploader("Earlier transactions for this card", type="csv", key="single_history")
     inputs, result = st.columns([1.45, 1], gap="small")
     with inputs.container(border=True, key="panel_input"):
         section("Transaction inputs")
@@ -171,7 +167,17 @@ def single(dataset: Dataset, cfg: Controls) -> dict | None:
             )
             return None
         sample = checked[1]
-        values = score(cfg.model, sample.frame, sample.fields)
+        if cfg.model.demo:
+            values = score(cfg.model, sample.frame, sample.fields)
+        else:
+            if cfg.model.history and prior is None:
+                st.info("Upload earlier transactions for this card to score with the history model.")
+                return None
+            history = open_upload(prior.name, prior.getvalue()).frame if prior is not None else None
+            decision = score_rows(cfg.model, sample.frame, sample.fields, history=history)[0]
+            threshold = decision["applied_threshold"]
+            values = np.array([decision["risk_score"]])
+            st.caption(cfg.model.score_description)
         risk_meter(float(values[0]), threshold)
         st.caption(f"Submitted amount {sample.frame[fields.amount].iat[0]:,.2f} · Source amount units")
         return report(sample, cfg.model, threshold, evaluate(sample, values, threshold))
