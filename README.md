@@ -76,7 +76,8 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 │   ├── evaluation/                 # Metrics (AP, Recall@K, FPR), threshold selection, error analysis
 │   └── pipeline/                   # End-to-end flow: raw transaction -> fraud risk score
 │
-├── dashboard/                      # Monitoring UI built with Gradio; calls the pipeline / API
+├── app.py                          # Streamlit entry point
+├── dashboard/                      # Dashboard pages, transaction scoring and evaluation
 ├── scripts/                        # Runnable entry points (download data, train, evaluate); thin wrappers over src/
 ├── tests/                          # Pytest unit and integration tests for src/; run by CI on every PR
 │
@@ -96,11 +97,57 @@ AI4LIFE-Credit-Card-Fraud-Detection/
 └── README.md                       # Project introduction (this file)
 ```
 
+## Run the Streamlit dashboard
+
+Use Python 3.11 or later and run these commands from the repository root.
+
+```powershell
+python -m pip install -r dashboard/requirements.txt
+streamlit run app.py
+```
+
+Open the local URL printed by Streamlit, usually `http://localhost:8501`. The root `requirements.txt` includes the dashboard dependencies and the project's research tools.
+
+- **Dashboard** shows four KPIs, the risk score distribution or transaction activity over time, and detection outcomes for labeled rows. Select **View queue** to filter alerts by risk level, search by transaction ID, and open transaction details. **Export alerts** downloads all rows that match the filters. If no scores meet the threshold, the queue shows the highest score and offers a threshold that flags at least one row.
+- **Single Transaction Check** scores a new transaction or a sample row whose features you can edit.
+- **Batch Fraud Scan** scores an uploaded CSV or the active dataset and exports all rows with their scores, thresholds, and decisions.
+- **Model & Threshold Lab** compares models on the same dataset and shows how precision, recall, and F1 vary with the decision threshold.
+
+The lab and the sidebar share the threshold for development analysis. Demo models use the selected threshold for scoring. Registered models use their bundle threshold for **Single Transaction Check** and **Batch Fraud Scan**. Select **Menu** in the upper right to open the sidebar when it is collapsed. **Export report** downloads a JSON summary of the current result.
+
+The workspace dataset selector offers **Synthetic demo** and the train and validation splits listed in current version 3 manifests under `data/processed/training`. The dashboard checks file checksums and chronological boundaries before scoring. Use `AI4LIFE_DATA_DIR` to point at a shared data directory. The final test split is reserved for offline evaluation. CardHistory-Fraud uses a preview of the first 50,000 rows of the selected development split.
+
+Use **Batch Fraud Scan** to score UTF-8 CSV uploads. Provide one amount column named `Amount`, `amt`, `TransactionAmt`, or `amount` and any raw fields required by the selected model. The uploader excludes ground-truth columns named `Class`, `is_fraud`, `isFraud`, `label`, or `target` and keeps the threshold applied at submission for that scan. Labeled metrics and curves use train, validation, or synthetic data. Average precision (AP) and the curves require both classes. Amounts stay in source units. Transactions at or above the applied threshold enter the queue, and scores of 0.85 or higher have **Critical** priority.
+
+The model selector always includes **Pattern baseline · demo** and **Amount baseline · demo**. These rules calculate uncalibrated risk scores from transaction features.
+
+With the [Core Engine](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/pull/15) in the checkout, the dashboard discovers registered bundles under `artifacts/core-v0.1.1/registry` or the path in `AI4LIFE_REGISTRY`. Select a manifest-backed development split for the model's dataset. The dashboard maps standard fields to the native input names and Core Engine checks bundle integrity before scoring. Sparkov history bundles use earlier rows within an ordered scan. Use a Sparkov cold-start bundle for single transactions.
+
 ## Prepare transaction datasets
 
-Run these commands from the repository root. Each command downloads or reuses the original files and creates a random CSV sample.
+Run these commands from the repository root. To download the five project datasets into `data/raw/`, use:
 
-For downloads, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). The CLI and authentication are only needed for downloads. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
+```powershell
+python -m scripts.prepare_datasets all
+```
+
+Use a dataset name in place of `all` to download one source. Add `--download-only` for Sparkov, ULB, or IEEE-CIS to skip sampling. Pass `--data-dir <path>` to use a different data directory. Complete local downloads are reused. In `all` mode, the script reports failed sources, continues with the other datasets, and exits with status 1 if any download fails.
+
+| Dataset argument | Source | Download directory |
+| --- | --- | --- |
+| `sparkov` | Kaggle dataset | `data/raw/sparkov/` |
+| `ulb` | Kaggle dataset | `data/raw/ulb/` |
+| `ieee-cis` | Kaggle competition | `data/raw/ieee-cis/` |
+| `s6e11` | Kaggle competition | `data/raw/s6e11/` |
+| `cardhistory-fraud` | Hugging Face | `data/raw/cardhistory-fraud/` |
+
+For Kaggle, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). Accept each competition's rules with your own account before downloading IEEE-CIS or S6E11. Keep competition files in the ignored local directories. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication) · [IEEE-CIS rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules) · [S6E11 rules](https://www.kaggle.com/competitions/playground-series-s6e11/rules)
+
+If you already have `data/ieee-fraud-detection.zip`, the download command reuses it and fills in any missing competition CSVs. For CardHistory-Fraud, install `huggingface_hub` with pip. The downloader preserves the 13 transaction shards, episode and reissue tables, and attribution files at the pinned dataset revision. [CardHistory-Fraud files](https://huggingface.co/datasets/toloka/CardHistory-Fraud#files)
+
+### Create small CSV samples
+
+The following commands download or reuse the source files and create a random CSV sample.
 
 ```powershell
 python -m scripts.prepare_datasets ulb --seed 42
@@ -119,11 +166,7 @@ The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row m
 
 Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
 
-For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account, separately from access to the private Git repository. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
-
-If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
-
----
+The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`.
 
 ## Dataset Credits
 
@@ -154,6 +197,36 @@ This project uses the following public datasets. All rights belong to their resp
 
 - **IBM TabFormer** (base data of CardHistory-Fraud): Inkit Padhi et al. *Tabular Transformers for Modeling Multivariate Time Series.* ICASSP 2021 (arXiv:2011.01843); Erik Altman. *Synthesizing Credit Card Transactions.* arXiv:1910.03033, 2019.
 - CardHistory-Fraud also uses city coordinates from [GeoNames](https://www.geonames.org) (CC BY 4.0); see the dataset's `NOTICE` file.
+
+---
+
+## Split full datasets for training
+
+After preparing the original files, run this from the repository root.
+
+```powershell
+python -m scripts.split_datasets all
+```
+
+Use a dataset argument from the download table for a single dataset. Use `--data-dir <path>` to select an existing data directory. Each run writes a version 3 manifest under `data/processed/training/<dataset>/v3-…` with the filenames, source checksums, currency, time origin, features and split rules. CardHistory-Fraud writes Parquet in batches. The other datasets write CSVs.
+
+Use the same manifest for model development and the dashboard. [Transaction data contract](docs/Dataset-manifest.md)
+
+```python
+from pathlib import Path
+
+from src.preprocessing.dataset_manifest import read_manifest
+from src.preprocessing.training_data import load_prepared_split, write_training_splits
+
+run = write_training_splits("ulb", Path("data"))
+manifest = read_manifest(run / "manifest.json", dataset="ulb")
+train = load_prepared_split("ulb", run, "train")
+features = manifest["features"]
+X_train = train[features["numeric"] + features["categorical"]]
+y_train = train["is_fraud"]
+```
+
+Fit preprocessing on train and reuse the fitted pipeline for validation and offline test. For Sparkov and CardHistory-Fraud behavioral features, compute history only from transactions strictly earlier than the event being scored.
 
 ---
 
