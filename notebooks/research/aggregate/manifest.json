@@ -1,0 +1,195 @@
+{
+  "historical-metrics.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/finalization/final-dev01/metrics.csv",
+    "source_sha256": "a8d7b0fa97d97af13f84f94ab4c33ef41eb303d4d4f4e29b4c43b70c6f659ef9",
+    "published_candidate_sha256": "a3ada79165a959e82e6372c68267aeb218451e99d1d3bd46a715066e6b4275b2",
+    "fields": [
+      "profile",
+      "source",
+      "model",
+      "average_precision",
+      "n_alerts",
+      "tp",
+      "fp",
+      "fpr",
+      "recall@0.5%",
+      "precision@0.5%",
+      "fraud_amount_recall@0.5%",
+      "api_p95_ms"
+    ]
+  },
+  "historical-gru.json": {
+    "source_in_frozen_r1": "payload/repo/experiments/finalization/gru-sealed01/comparison.json",
+    "source_sha256": "f73f0d065d31173dc0d39f3a9a9624ab0d8a7494726d1d8938fa265bff78b6ac",
+    "published_candidate_sha256": "6a56dfb722bf7961d29700d4f9601afeb02affaf51c345a8c1c2f79d31459253",
+    "fields": [
+      "overall",
+      "recall_at_005",
+      "trial_inner_ap"
+    ]
+  },
+  "ablations.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/ablations.csv",
+    "source_sha256": "ec7624bfff8497a47f9fa7f1d79632ea50f005f573aa7a82bd055f9ca98f52e0",
+    "published_candidate_sha256": "804c7a7c66816fd4a850c78e375b86994566843c6104b5324ee2cf7c96ed0187",
+    "fields": [
+      "profile",
+      "model",
+      "variant",
+      "fit_fraction",
+      "AP",
+      "objective",
+      "saturated",
+      "elapsed"
+    ]
+  },
+  "imbalance.json": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/imbalance.json",
+    "source_sha256": "635d02878bc68eab55ac55d2b4a15316a7433a24dab9a5a38637e32604c8b04d",
+    "published_candidate_sha256": "635d02878bc68eab55ac55d2b4a15316a7433a24dab9a5a38637e32604c8b04d",
+    "fields": [
+      "method",
+      "ap",
+      "logloss",
+      "recall_at_k",
+      "alerts",
+      "fp",
+      "tp"
+    ]
+  },
+  "calibration.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/calibration.csv",
+    "source_sha256": "a34eab017f7e53be9751ed397beaf61171d57e93740e8fc6cf8855f4e7ecb385",
+    "published_candidate_sha256": "f93b038a41d9ae4c21eddf7fa95653c2e43ec80788bd893aa882f44f04ac3bf1",
+    "fields": [
+      "profile",
+      "model",
+      "method",
+      "brier",
+      "logloss",
+      "ece"
+    ]
+  },
+  "policies.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/policies.csv",
+    "source_sha256": "76cbcb807e5eeb6684c0ab1bb3278c9b1c62737a48c0392f4b4cb31912e5f922",
+    "published_candidate_sha256": "5faf0374f7603cba986880e61244a7b1bd9d02aa63791b971dca34255059793d",
+    "fields": [
+      "profile",
+      "model",
+      "method",
+      "budget",
+      "threshold",
+      "tp",
+      "fp",
+      "fn",
+      "tn",
+      "rate",
+      "amount_captured",
+      "hypothetical_cost"
+    ]
+  },
+  "reliability.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/reliability.csv",
+    "source_sha256": "7e5e2408bfdecd4d2917b631b4461ad91416fa0818ff3e5f92b68bfd9169d67d",
+    "published_candidate_sha256": "cd8cc4b91859e806843e55eba03e81689354abf6f55a0d24b7030dd5b477963e",
+    "fields": [
+      "method",
+      "bin",
+      "n",
+      "prediction",
+      "observed"
+    ]
+  },
+  "leaderboard.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/leaderboard.csv",
+    "source_sha256": "8a395f8a22684cd9434d7816bde456d3923593b21d3c4eb25ea982bce4080459",
+    "published_candidate_sha256": "e1bdbea942fbdb011cb458307e1b23a3ba788b3d93ab0711b77c3bede62ec192",
+    "fields": [
+      "profile",
+      "model",
+      "track",
+      "rows",
+      "fraud_cases",
+      "average_precision",
+      "roc_auc",
+      "recall@0.005",
+      "precision@0.005",
+      "fp"
+    ]
+  },
+  "subgroups.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/subgroups.csv",
+    "source_sha256": "06ec763e725902c0fdf93505ced57868853b06b0025cf373b3c9d990ec8b9dc3",
+    "published_candidate_sha256": "0acc9b33cf3f2b99618d40cc3264524cdd240ee24eaddd233bb5e5c803a62579",
+    "fields": [
+      "profile",
+      "model",
+      "group",
+      "ap"
+    ]
+  },
+  "stress/ulb.json": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/stress/ulb.json",
+    "source_sha256": "96b64611204323c9ed95b9c8b89e19001b5ef0dba47e9359d9570aa1a4fdb441",
+    "published_candidate_sha256": "0f0535abd277bfde7df26767399dbf8702a57b321ed465ed89546ff9cdd15e8a",
+    "fields": [
+      "original_ap",
+      "stress_ap",
+      "stress_alert_changes"
+    ]
+  },
+  "stress/sparkov-cold.json": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/stress/sparkov-cold.json",
+    "source_sha256": "69e162fc7526218d202afcb5345a07505fa7831ccf1f271d83237513c6ef1227",
+    "published_candidate_sha256": "a461eda96b097fef19d464344e687974eba336adf235eb99ab8cb0a2130f07a6",
+    "fields": [
+      "original_ap",
+      "stress_ap",
+      "stress_alert_changes"
+    ]
+  },
+  "stress/sparkov-history.json": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/stress/sparkov-history.json",
+    "source_sha256": "0c45b7ba23082f59efc7998ebb6bc7db915b1ddc8eb996bf529ec832b60d4a13",
+    "published_candidate_sha256": "1fa8399bc291843a22b591604a8c6d3471a4b4af47cc6c9ba58f11bd99a0cc4c",
+    "fields": [
+      "original_ap",
+      "stress_ap",
+      "stress_alert_changes"
+    ]
+  },
+  "stress/ieee-cis.json": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/stress/ieee-cis.json",
+    "source_sha256": "1d3444fe0be7b81921c02826a2eca7ca04ef461730bc38a07e29f9cc42f623c2",
+    "published_candidate_sha256": "92fdec014e3c360fa7c9310e1063c8717b06f7b465201dd75e6573ff45103ffb",
+    "fields": [
+      "original_ap",
+      "stress_ap",
+      "stress_alert_changes"
+    ]
+  },
+  "resources.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/resources.csv",
+    "source_sha256": "ed826016c6c015149d53985602ba820898393c1f884483ad0fee76042c3b7831",
+    "published_candidate_sha256": "00874d1362ae201ebbaab859a5421a1580693eedba320d5f229e169aa0e584f2",
+    "fields": [
+      "model",
+      "fit_seconds",
+      "estimator_bytes",
+      "peak_worker_mib"
+    ]
+  },
+  "latency.csv": {
+    "source_in_frozen_r1": "payload/repo/experiments/optimization-r1/tables/latency.csv",
+    "source_sha256": "c8f9f09447c2f05a0d72e88f25d781892728f5bd76b51b723897e8f2c5009e53",
+    "published_candidate_sha256": "5f54871c081bb3c73ccba79f851cb93e5e24ec4ae20fb14f1c62b8d25438255b",
+    "fields": [
+      "profile",
+      "path",
+      "p50",
+      "p95",
+      "p99"
+    ]
+  }
+}

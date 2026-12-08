@@ -1,0 +1,24 @@
+{
+  "protocol_id": "R2-SPARKOV-CATEGORY-02",
+  "registration_utc": "2026-12-07T22:32:03.847220+00:00",
+  "input": "same already verified and authorized R2-SPARKOV-CHRONO-01 feature cache and four matched folds",
+  "parent_protocol_sha256": "cfb9c83d6ce6597cafdf2c9db9f262d8349bf9e510131c32b80792d4819d7bca",
+  "hypothesis": "Fixed15 temporal LightGBM trained with deterministic 10% category dropout can mitigate category transport loss during an outage without excessive clean-data penalty. Prior R1 sensitivity documented. Intervention is simulated on actual released simulator-benchmark rows.",
+  "training": "compare baseline fixed15 temporal and same model with category + derived is_online jointly masked for 10% of train ids. First 8 hex tx ID -> integer %10==0. mask by collision-checked new sentinel; set is_online=0 consistent with serving transform. Reuse untouched calibration and policy windows; threshold estimated on clean prior policy negatives at FPR 0.001.",
+  "stress_scenarios": {
+    "clean": "observed input",
+    "10pct_id_mask": "deterministic pseudo-random 10% of eval transaction IDs (same rule), no actual missingness claim",
+    "outage36h": "all categories missing in last 36 hours of each evaluation fold, approximating an incident with no empirical frequency estimate",
+    "100pct_mask": "envelope, entire eval fold missing; sensitivity only"
+  },
+  "analysis": "compare within-model clean vs stress and paired mitigation vs baseline, report per-fold and mean AP, TP/FP, FPR/recall, analytic operational thresholds unchanged across scenarios. Primary comparison mitigation vs baseline in 36h outage and clean penalty. Minimum practical improvement mean AP >=.01 for 36h outage, clean loss <=.005 mean AP. Require better across >=3 folds. Secondary bootstrap using 300 draws one- and two-day blocks as primary if feasible; no confirmatory significance.",
+  "data": "Only approved Sparkov official train, no holdout, raw IDs private, synthetic intervention",
+  "seed": 23127,
+  "resource_budget": {
+    "max_threads": 2,
+    "max_minutes": 5,
+    "max_rss_gib": 6,
+    "trainings": 8
+  },
+  "decision": "Screen only; fallback needs linked online raw-schema handling and explicit missingness policy in deployment. No automatic promotion."
+}

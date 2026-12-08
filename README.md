@@ -1,168 +1,89 @@
+# AI4LIFE Core Engine · v0.2.0-integration-rc2
 
-<div align="center">
+Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_processing` hoặc `manual_review` theo đúng model version. Repo hợp nhất pipeline dữ liệu, Core, API và dashboard cùng các thí nghiệm ULB, Sparkov và IEEE-CIS. Nghiên cứu gốc giữ ở archive riêng tư `v0.2.0-research.1-freeze.1`.
 
-# AI4LIFE
-### Credit Card Fraud Detection & Early Warning System
+[Thực hành từ source sạch](docs/COURSE_QUICKSTART.md) với catalog giả lập, train, đánh giá, CLI, API và dashboard.
 
-**Leveraging Machine Learning to Detect Financial Fraud, Assess Transaction Risk, and Enable Early Intervention.**
-
-![Status](https://img.shields.io/badge/Status-In%20Development-blue?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![Machine Learning](https://img.shields.io/badge/Machine%20Learning-F97316?style=flat-square)
-![Domain](https://img.shields.io/badge/Domain-FinTech-059669?style=flat-square)
-![Release](https://img.shields.io/badge/MVP-Planned-purple?style=flat-square)
-
-[Overview](#overview) ·
-[Research](#research-focus) ·
-[Architecture](#system-architecture) ·
-[Evaluation](#evaluation-framework) ·
-[Roadmap](#development-roadmap) ·
-[Team](#team)
-
-</div>
-
----
-
-## Overview
-
-Financial fraud remains a critical challenge for banks, financial institutions, payment platforms, and their customers.
-
-Despite advances in cybersecurity and financial technology, fraudulent transactions continue to evolve, exposing limitations in conventional rule-based fraud detection systems.
-
-**AI4LIFE** is a research-oriented AI engineering project focused on developing an intelligent fraud detection and early warning system capable of identifying suspicious credit card transactions, assessing transaction-level risk, and supporting timely decision-making.
-
-The project bridges Machine Learning research and practical financial risk management, with an emphasis on detection effectiveness, reliability, and real-world applicability.
-
-### Mission
-
-> Make financial transactions safer through intelligent, reliable, and practical AI solutions.
-
-### Vision
-
-Develop a scalable fraud risk assessment framework that could serve as a foundation for future integration into banking, FinTech, and digital payment ecosystems.
-
-## Team
-
-| Member | Role | Area of Responsibility |
+| Dataset | Native feature profile | Frozen model version |
 |---|---|---|
-| Trịnh Gia Huy | AI Engineer — Model | Model research, training, evaluation and optimization |
-| Nguyễn Đức Thông | AI Engineer — Data | Data analysis, preprocessing and feature engineering |
-| Phạm Đức Anh | AI Engineer — Pipeline | ML pipeline, inference services and API integration |
-| Trần Phúc Khánh | Tech Leader | System architecture, technical direction and integration |
-| Hồ Nguyễn Thuỳ Dung | QA / Reviewer | Testing, code review and experimental validation |
+| ULB | `ulb-native-v1` | `opt-r1-ulb-platt` · Random Forest + Platt |
+| Sparkov, một giao dịch | `sparkov-cold-v1` | `opt-r1-sparkov-cold-platt` · MLP + Platt |
+| Sparkov, có lịch sử | `sparkov-history-v2` | `opt-r1-sparkov-history-platt` · XGBoost + Platt |
+| IEEE-CIS transaction | `ieee-cis-native-v1` | `opt-r1-ieee-cis-platt` · CatBoost + Platt |
 
----
+## Kết quả development và hướng dẫn nghiên cứu
 
----
+Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải review, phạm vi feature khi phục vụ và khả năng tái lập. Sparkov Cold chấm một giao dịch theo dữ liệu hiện tại. History có thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm.
 
-## Repository Structure
+- Trên 79.593 giao dịch Sparkov cùng cohort, thêm lịch sử vào LightGBM 15 lá tăng mean-fold AP 0,0990. R1 History vẫn cao hơn ứng viên R2 tốt nhất trên đúng các giao dịch đó.
+- IEEE-CIS dùng bốn tuần theo thời gian. Thêm tám feature transaction-only tăng mean AP CatBoost khoảng 0,00547, thấp hơn mức 0,01 định trước.
+- Đọc [notebook, giáo trình và bảng aggregate](notebooks/research/README.md), [protocol và kết quả R2](research/r2/README.md), [nguồn dữ liệu](docs/DATASET_SOURCES.md) và [giới hạn](docs/KNOWN_LIMITATIONS.md). Kết quả thuộc development hồi cứu. Exact digest Sparkov Cold trên Linux vẫn fail.
 
-The repository follows a modular AI engineering architecture.
+## Cài source sạch
 
-```text
-AI4LIFE-Credit-Card-Fraud-Detection/
-│
-├── config/                         # Experiment and system configurations (model params, thresholds, paths)
-│
-├── data/                           # Datasets
-│   ├── raw/                        # Original downloaded data, never modified
-│   └── processed/                  # Cleaned / split data produced by src/preprocessing
-│
-├── src/                            # Core, reusable code — imported by scripts, dashboard and tests
-│   ├── preprocessing/              # Data validation, cleaning, chronological train/val/test split
-│   ├── features/                   # Behavioral features from past transactions only (velocity, amount vs. card average, time of day)
-│   ├── models/                     # Model definitions (Logistic Regression, boosting, ...)
-│   ├── training/                   # Training routines: data + config -> fitted model
-│   ├── evaluation/                 # Metrics (AP, Recall@K, FPR), threshold selection, error analysis
-│   └── pipeline/                   # End-to-end flow: raw transaction -> fraud risk score
-│
-├── dashboard/                      # Monitoring UI built with Gradio; calls the pipeline / API
-├── scripts/                        # Runnable entry points (download data, train, evaluate); thin wrappers over src/
-├── tests/                          # Pytest unit and integration tests for src/; run by CI on every PR
-│
-├── docs/                           # Research and technical documentation
-│   ├── Project-overview.md         # Problem statement, research questions, objectives
-│   ├── Model-ideas.md              # Proposed system architecture and modelling strategy
-│   └── Evaluation-framework.md     # Metrics and evaluation protocol
-│
-├── .github/
-│   ├── workflows/ci.yml            # CI: lint (ruff) + pytest on every pull request and push to main
-│   ├── ISSUE_TEMPLATE/             # Bug report form (bug.yml); blank issues disabled (config.yml)
-│   ├── pull_request_template.md    # Default pull request description (summary, Jira key, reviewer)
-│   └── CODEOWNERS                  # Required approvers for main: Trần Phúc Khánh or Trịnh Gia Huy
-│
-├── .gitignore                      # Excludes local datasets and .env
-├── requirements.txt                # Python dependencies (installed by CI and for local setup)
-└── README.md                       # Project introduction (this file)
+Chạy từ thư mục candidate, Python **3.11**. Trên macOS arm64, dùng runtime **libomp** tương thích. Trên Linux dùng glibc ≥ 2.28 và `libgomp1`. Chọn đúng lock cho hệ điều hành/kiến trúc trong [requirements](requirements/README.md). Ví dụ macOS arm64 chạy đủ tests/API/UI/research notebooks.
+
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes --only-binary=:all: -r requirements/locks/research-macos-arm64-py311.txt
+python -m pip check
+python -m ruff check .
+python -m pytest -q -ra
 ```
 
-## Prepare transaction datasets
+Cho inference CLI, chỉ cài lock `inference-*`. Dùng lock `test-*` cho API, dashboard, visualization và regression. Cài source không yêu cầu registry hay data private. Regression mặc định dùng dữ liệu synthetic. [Dependency strategy](requirements/README.md)
 
-Run these commands from the repository root. Each command downloads or reuses the original files and creates a random CSV sample.
+## Dùng bốn bundle frozen
 
-For downloads, install the CLI with `python -m pip install kaggle` and sign in with `kaggle auth login`. If you use Kaggle's Legacy API Credentials, save `kaggle.json` at `~/.kaggle/kaggle.json` (`%USERPROFILE%\.kaggle\kaggle.json` on Windows). The CLI and authentication are only needed for downloads. [Kaggle authentication](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
+Phục hồi archive có quyền theo [Model Registry Guide](docs/MODEL_REGISTRY_GUIDE.md). Dùng SHA từ kênh custody của Owner. Trỏ registry vào thư mục release đã phục hồi và bật frozen mode.
 
-```powershell
-python -m scripts.prepare_datasets ulb --seed 42
-python -m scripts.prepare_datasets sparkov --seed 42
-python -m scripts.prepare_datasets sparkov --cards 20 --seed 42
-python -m scripts.prepare_datasets ieee-cis --seed 42
+```sh
+export AI4LIFE_REGISTRY="$RESTORED/payload/repo/experiments/optimization-r1/release-registry"
+export AI4LIFE_FROZEN_RELEASE=1
+python -m scripts.predict models
+python -m scripts.predict single --dataset ulb --version opt-r1-ulb-platt --input /path/to/unlabelled-ulb.json
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
 ```
 
-The default is 25,000 rows per sample and 10,000 rows for Sparkov test. In row mode, set `--rows` to change the sample size and `--test-rows` to change the Sparkov test size. For Sparkov card mode, set `--cards` to the number of cards to sample. Omit `--seed` to draw a new sample. The script prints each output path and its fraud count.
+Dashboard ở terminal khác cùng venv. API chỉ kết nối loopback theo ví dụ. `GET /models` liệt kê metadata, `POST /predict` nhận dataset/version/transaction và history nếu cần, `POST /predict/batch` chấm độc lập, `POST /predict/csv?replay=true` phát lại stream.
 
-| Dataset | Original files | CSV samples |
-| --- | --- | --- |
-| ULB–Worldline | `data/raw/ulb/creditcard.csv` | `data/processed/ulb_small/rows-25000_seed-42/creditcard.csv` |
-| Sparkov | `data/raw/sparkov/` | Row sample at `data/processed/sparkov_small/train-25000_test-10000_seed-42_pandas/`<br>Card sample at `data/processed/sparkov_small/cards-20_seed-42/` |
-| IEEE-CIS | `data/ieee-fraud-detection.zip`<br>`data/raw/ieee-cis/` | `data/processed/ieee_cis_small/rows-25000_seed-42/train.csv` |
+```sh
+AI4LIFE_API_PORT=8000 python -m streamlit run dashboard/app.py --server.address 127.0.0.1
+```
 
-Row samples are for pipeline smoke tests. Sparkov card mode selects card IDs from the original train split and keeps all transactions for those IDs in each original split. Use this mode to test behavioral features, computing history from transactions strictly earlier than the transaction being scored. Run full experiments with the original files.
+[Inference Contract](docs/INFERENCE_CONTRACT.md) có JSON, batch/replay, errors và ý nghĩa score. Để chạy smoke cho cả bốn profile qua CLI/API/UI, dùng `python -m verification.verify_serving --registry "$AI4LIFE_REGISTRY"`.
 
-For IEEE-CIS downloads, each member must accept the competition rules using their authenticated Kaggle account. Kaggle grants access per account, separately from access to the private Git repository. The IEEE-CIS sample left-joins the labeled transactions with identity data by `TransactionID`. Keep the archive, extracted files, and samples local in the ignored paths above. [IEEE-CIS competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules)
+## Train/evaluate với catalog development
 
-If you already downloaded the archive, place it at `data/ieee-fraud-detection.zip`. The command reuses it without Kaggle authentication.
+Dùng catalog SHA được custodian cung cấp cho hai projection development. Đây là đường chọn mặc định trong hướng dẫn team. Đặt output và registry cho run mới ở đường dẫn riêng.
 
----
+```sh
+python -m scripts.train --dataset ulb --catalog "$CATALOG" --catalog-sha256 "$CATALOG_SHA" \
+  --run-id local-example --model logistic --registry "$TRAIN_REGISTRY" --reports "$REPORTS"
+AI4LIFE_FROZEN_RELEASE=0 python -m scripts.evaluate --dataset ulb --catalog "$CATALOG" \
+  --catalog-sha256 "$CATALOG_SHA" --registry "$TRAIN_REGISTRY" --version local-example-logistic \
+  --comparison-output "$REPORTS/evaluation.json"
+python -m scripts.check_comparison_report --report "$REPORTS/evaluation.json"
+python -m scripts.plot_metrics --report "$REPORTS/evaluation.json" --output-dir "$REPORTS/figures"
+```
 
-## Dataset Credits
+Policy gate dùng `--criteria` có profile, version, artifact, cohort và floors do team cung cấp. Bản synthetic trong `tests/fixtures/synthetic` dùng để kiểm hợp đồng. Với nghiên cứu lịch sử, [Reproducibility Guide](docs/REPRODUCIBILITY_GUIDE.md) chỉ nguồn, các biến cấu hình và lệnh aggregate replay. Train CLI bị chặn ghi vào directory có phiên bản frozen.
 
-This project uses the following public datasets. All rights belong to their respective authors; please follow each license when using the data.
+## Tra cứu để tích hợp
 
-| Dataset | Authors / Provider | Source | License |
-|---|---|---|---|
-| Credit Card Transactions Fraud Detection (Sparkov) | Kartik Shenoy; generated with the Sparkov Data Generation tool by Brandon Harris | [Kaggle](https://www.kaggle.com/datasets/kartik2112/fraud-detection) · [Sparkov Data Generation](https://github.com/namebrandon/Sparkov_Data_Generation) | CC0: Public Domain |
-| IEEE-CIS Fraud Detection | Vesta Corporation and IEEE Computational Intelligence Society (2019) | [Kaggle competition](https://www.kaggle.com/competitions/ieee-fraud-detection) | Kaggle competition rules: non-commercial use only, no redistribution |
-| Credit Card Fraud Detection (ULB) | Machine Learning Group, Université Libre de Bruxelles, and Worldline | [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) | Open Database License (ODbL) 1.0 |
-| Predicting Credit Card Fraud (Playground Series S6E11) | Kaggle (2026) | [Kaggle competition](https://www.kaggle.com/competitions/playground-series-s6e11) | CC BY 4.0 |
-| CardHistory-Fraud | Igor Tica and Oleg Zubkov, Toloka AI BV (2026); built on IBM's TabFormer data | [Hugging Face](https://huggingface.co/datasets/toloka/CardHistory-Fraud) · [GitHub](https://github.com/Toloka/CardHistory-Fraud) · [IBM TabFormer](https://github.com/IBM/TabFormer) | Apache License 2.0 (TabFormer: Apache License 2.0) |
+- [Architecture](docs/ARCHITECTURE.md), [Data and Feature Contracts](docs/DATA_AND_FEATURE_CONTRACTS.md), [Registry](docs/MODEL_REGISTRY_GUIDE.md), [Inference](docs/INFERENCE_CONTRACT.md).
+- [Integration Handoff](docs/INTEGRATION_HANDOFF.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md) và [Changelog](CHANGELOG.md).
+- Đọc [Nguồn và phạm vi phân phối](docs/ATTRIBUTION.md) để xác định tài liệu, nguồn dữ liệu và quyền truy cập cần thiết.
 
-**Citations**
+## Repository cho bài nộp
 
-- **ULB:** Andrea Dal Pozzolo, Olivier Caelen, Reid A. Johnson and Gianluca Bontempi. *Calibrating Probability with Undersampling for Unbalanced Classification.* IEEE Symposium Series on Computational Intelligence (SSCI), 2015.
-- **CardHistory-Fraud:**
+- `src/`, `scripts/` chứa Core, train/evaluate/serve và catalog. [Data Pipeline và manifest v3](docs/Dataset-manifest.md).
+- `app.py` là dashboard tích hợp sau #17. `dashboard/app.py` chấm điểm qua API local.
+- `notebooks/` có bài thực hành synthetic. `tests/` và `.github/workflows/ci.yml` kiểm hợp đồng.
 
-  ```bibtex
-  @misc{cardhistoryfraud2026,
-    title  = {CardHistory-Fraud: card fraud that hides in the history},
-    author = {Tica, Igor and Zubkov, Oleg},
-    year   = {2026},
-    note   = {Toloka},
-    url    = {https://huggingface.co/datasets/toloka/CardHistory-Fraud}
-  }
-  ```
+Đóng góp theo các PR Data Pipeline #12, CI #13, Visualization #14, Core #15 và Dashboard #17. Xem phần quyền truy cập dữ liệu trước khi dùng benchmark.
 
-- **IBM TabFormer** (base data of CardHistory-Fraud): Inkit Padhi et al. *Tabular Transformers for Modeling Multivariate Time Series.* ICASSP 2021 (arXiv:2011.01843); Erik Altman. *Synthesizing Credit Card Transactions.* arXiv:1910.03033, 2019.
-- CardHistory-Fraud also uses city coordinates from [GeoNames](https://www.geonames.org) (CC BY 4.0); see the dataset's `NOTICE` file.
+## Nghiên cứu development
 
----
-
-<div align="center">
-
-### AI4LIFE
-
-**Research Driven · Engineering Focused · Impact Oriented**
-
-Building intelligent AI solutions for a safer financial ecosystem.
-
-</div>
+[Notebook phân tích](notebooks/research/README.md) và [mã, giao thức và aggregate R2](research/r2/README.md). Số liệu là kết quả development. Real-data replay sử dụng inputs do custodian cấp.

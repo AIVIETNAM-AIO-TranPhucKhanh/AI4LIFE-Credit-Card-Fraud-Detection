@@ -1,0 +1,16 @@
+profile,model,group,ap
+ulb,catboost,time_1,0.5978619686707713
+ulb,catboost,time_2,0.8571269147306012
+ulb,catboost,time_3,0.7978052544072097
+sparkov-cold,catboost,time_0,0.8457566800008902
+sparkov-cold,catboost,time_1,0.8542131731274416
+sparkov-cold,catboost,time_2,0.8443959082925413
+sparkov-cold,catboost,time_3,0.8197277578819102
+sparkov-history,catboost,time_0,0.9506153737899371
+sparkov-history,catboost,time_1,0.9820648078612503
+sparkov-history,catboost,time_2,0.9776353374065795
+sparkov-history,catboost,time_3,0.9619743736558849
+ieee-cis,catboost,time_0,0.642678200261754
+ieee-cis,catboost,time_1,0.5292195973331806
+ieee-cis,catboost,time_2,0.4596528016262501
+ieee-cis,catboost,time_3,0.4657284911787873

@@ -608,7 +608,7 @@ Mỗi dataset có một bộ đầu vào (input) riêng, không gộp thành m�
 
 ### B. Sparkov
 
-**Cách chia tập:** theo thời gian. Train: đầu `fraudTrain.csv`; validation: 2–3 tháng cuối của `fraudTrain.csv`; holdout: `fraudTest.csv` (21/06/2020 – 31/12/2020). Đặc trưng lịch sử tính trên toàn bộ dòng thời gian (chỉ nhìn quá khứ) rồi mới chia.
+**Cách chia tập.** Gộp hai CSV gốc rồi sắp theo thời gian. Mốc validation lùi ba tháng lịch từ thời điểm cuối `fraudTrain.csv`. Mốc test là thời điểm đầu `fraudTest.csv`. Đặc trưng lịch sử chỉ dùng giao dịch xảy ra trước giao dịch đang xét.
 
 | Nhóm | Đặc trưng | Tính từ | Lý do |
 |---|---|---|---|
@@ -684,7 +684,7 @@ Hai bộ dữ liệu phẳng, không có lịch sử thẻ, dùng làm nhóm đ�
 
 **S6E11**
 
-**Cách chia tập:** không có thời gian đầy đủ nên chia ngẫu nhiên, giữ nguyên tỷ lệ gian lận ở mỗi tập (train / validation / holdout). Ghi rõ hạn chế này trong báo cáo.
+**Cách chia tập.** Chia ngẫu nhiên có phân tầng trên `train.csv` theo tỷ lệ 70/15/15, seed 42. Thời gian chỉ có giờ và thứ trong tuần. `test.csv` của Kaggle dùng cho suy luận.
 
 | Nhóm | Đặc trưng | Lý do |
 |---|---|---|
@@ -707,7 +707,7 @@ Chạy baseline **có và không có** hai cột này. Nếu kết quả chênh 
 
 **ULB**
 
-**Cách chia tập:** theo `Time` (khoảng 60/20/20), số vụ gian lận ở validation / holdout chỉ khoảng 57 / 75 nên phải báo kèm.
+**Cách chia tập.** Dùng `Time` theo giây kể từ giao dịch đầu tiên. Train dùng 18 giờ đầu, validation dùng sáu giờ cuối của ngày 1 và test bắt đầu từ giây 86.400. Đọc số ca gian lận từng tập từ manifest hiện hành.
 
 | Nhóm | Đặc trưng | Lý do |
 |---|---|---|

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "dataset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "feature_profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifact_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cohort": {
+      "type": "string",
+      "minLength": 1
+    },
+    "min_alerts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "min_fraud_cases": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "min_recall": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "max_alert_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "required": [
+    "dataset",
+    "feature_profile",
+    "manifest_sha256",
+    "model_name",
+    "model_version",
+    "artifact_sha256",
+    "cohort",
+    "min_alerts",
+    "min_fraud_cases"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,2 @@
+# Compatibility entry point used by the team CI workflow.
+-r requirements/test.txt

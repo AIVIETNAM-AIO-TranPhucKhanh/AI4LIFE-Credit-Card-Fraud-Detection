@@ -1,0 +1,82 @@
+{
+  "id": "R2-IEEE-TXN-DERIVED-01",
+  "registered_before_fit": true,
+  "scope": "Historical local noncommercial transaction-only development prefix; no identity table, paper split, team-v3 claim or independent test.",
+  "authority": "master sections 1,8,9; archived decisions/ieee-cis/manifest.json; Final Review v1 section 06 and Verification/metrics_review.py",
+  "archive_sha256": "4cc646da09d0a9b265983ffed775b1f9ee15af5266586df610e04d6adae0b829",
+  "member": "train_transaction.csv",
+  "development_prefix_rows": 501959,
+  "holdout_start_time": 13151880,
+  "hypothesis": "Deterministic transformations of currently observable transaction fields improve ranking and policy stability above native-v1 on chronological development.",
+  "groups": [
+    "native-v1 (62 features via ieee_native.features)",
+    "native plus eight email, missingness and amount-derived features; no external lookup, identity, V features, future frequencies or target encoding"
+  ],
+  "models": {
+    "CatBoost": {
+      "iterations": 100,
+      "depth": 6,
+      "learning_rate": 0.1,
+      "loss_function": "Logloss",
+      "categorical": "native"
+    },
+    "XGBoost": {
+      "n_estimators": 100,
+      "max_depth": 5,
+      "learning_rate": 0.1,
+      "tree_method": "hist",
+      "onehot": "train-only max_categories=32"
+    },
+    "MLP": {
+      "hidden_layer_sizes": [
+        32
+      ],
+      "alpha": 0.001,
+      "max_iter": 15,
+      "batch_size": 256,
+      "onehot": "same fit-only 32 bound; numeric standardization",
+      "stopping": "fixed epochs; report convergence warning"
+    }
+  },
+  "folds": {
+    "event_clock_seconds_per_day": 86400,
+    "eval_start_days": [
+      121,
+      128,
+      135,
+      142
+    ],
+    "range_days_half_open": {
+      "fit": "last 45000 rows before day s-42, shift first row backward to include clock ties",
+      "calibration": [
+        -35,
+        -28
+      ],
+      "policy": [
+        -21,
+        -14
+      ],
+      "evaluation": [
+        0,
+        7
+      ]
+    },
+    "maturity": "simulated 7 days; gaps in calendar time between roles; actual label confirmation times unknown",
+    "minima": "both classes with at least 10 fraud per role, else infeasible"
+  },
+  "calibration": "Platt logistic on clipped base probability logit fitted only to calibration role, labels never reused to choose policy",
+  "policies": "inclusive threshold fit on policy negatives for nominal FPR 0.1%, 1%, 5%; ties inseparable. Separate top K retrospective rankings.",
+  "primary": "mean within-fold paired difference AP; primary model CatBoost",
+  "uncertainty": "stratified within-fold paired day-cluster percentile bootstrap retaining 7 full day blocks per fold, 400 draws seed 841; four fixed windows, primary inference exploratory and conditional; other two models descriptive",
+  "promotion_rule": "For an extension to advance to confirmation: CatBoost mean paired AP increase >=0.01 with lower conditional 95% endpoint >0 and at least 3/4 positive folds, mean recall at 1% transferred FPR no worse and mean observed FPR <=1.25%. No production or R1 replacement without separate matched R1 confirmation.",
+  "model_seed": 841,
+  "initial_budget": {
+    "threads": 2,
+    "fit_count": 24,
+    "memory_gib": 4,
+    "wall_minutes": 20,
+    "disk_gib": 1
+  },
+  "stopping": "Stop at four folds or compute limit; no adaptive HPO on evaluation windows; no new frozen version; keep all failures, rerun interrupted trials only.",
+  "resume": "key each result on protocol hash, runner hash, exact archive/row-ID identities; write per-trial records atomically after private score arrays; rerun only if missing or provenance invalid"
+}

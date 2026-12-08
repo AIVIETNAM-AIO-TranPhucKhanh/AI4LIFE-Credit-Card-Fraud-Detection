@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "dataset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "feature_profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluation_split": {
+      "const": "validation"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "models": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fraud_cases": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fraud_prevalence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "average_precision": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "ap_lift": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "budgets": {
+            "type": "object",
+            "properties": {
+              "0.005": {
+                "type": "object",
+                "properties": {
+                  "k": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "recall": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "precision": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "fraud_amount_recall": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "k",
+                  "recall",
+                  "precision",
+                  "fraud_amount_recall"
+                ],
+                "additionalProperties": true
+              },
+              "0.01": {
+                "type": "object",
+                "properties": {
+                  "k": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tp": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "recall": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "precision": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "fraud_amount_recall": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "k",
+                  "recall",
+                  "precision",
+                  "fraud_amount_recall"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "0.005",
+              "0.01"
+            ],
+            "additionalProperties": true
+          },
+          "threshold_operator": {
+            "const": ">="
+          },
+          "threshold": {
+            "type": "number",
+            "minimum": 0
+          },
+          "score_kind": {
+            "enum": [
+              "platt_probability",
+              "uncalibrated_priority"
+            ]
+          },
+          "score_semantics": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "cohort": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "n_alerts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "precision": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "recall": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "fpr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "alert_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "model_version",
+          "rows",
+          "fraud_cases",
+          "fraud_prevalence",
+          "average_precision",
+          "ap_lift",
+          "budgets"
+        ],
+        "additionalProperties": true,
+        "dependentRequired": {
+          "threshold_operator": [
+            "threshold",
+            "score_kind",
+            "score_semantics",
+            "artifact_sha256",
+            "cohort",
+            "tp",
+            "fp",
+            "fn",
+            "tn",
+            "n_alerts",
+            "precision",
+            "recall",
+            "fpr",
+            "alert_rate"
+          ]
+        }
+      }
+    }
+  },
+  "required": [
+    "dataset",
+    "run_id",
+    "feature_profile",
+    "evaluation_split",
+    "manifest_sha256",
+    "models"
+  ],
+  "additionalProperties": true
+}
