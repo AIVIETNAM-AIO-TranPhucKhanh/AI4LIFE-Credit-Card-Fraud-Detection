@@ -1,9 +1,9 @@
 # Tìm, nạp và kiểm tra cấu trúc các nguồn giao dịch dùng chung cho dashboard.
 import csv
 import json
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, replace
 from hashlib import sha256
-from importlib.util import find_spec
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
 
@@ -11,7 +11,9 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src.preprocessing import ieee_cis, sparkov, training_data, ulb
+from src.preprocessing import ieee_cis, sparkov, training_data
+from src.preprocessing.catalog import DevelopmentCatalog
+from src.preprocessing.team_catalog import TeamDevelopmentCatalog
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
@@ -50,61 +52,46 @@ class DevelopmentSource:
     path: Path
     dataset: str
     split: str
-    native: bool = False
+    pin: str
+    protocol: str
 
 
-def _cutoffs(manifest: Path, dataset: str) -> tuple[float, float]:
+def _configured_sources(split: str):
+    """Đọc các nguồn development và pin do người vận hành cấu hình."""
     try:
-        if manifest.resolve() != manifest:
-            raise ValueError
-        metadata = json.loads(manifest.read_text(encoding="utf-8"))
-        cutoffs = metadata["cutoffs_seconds"]
-        validation, holdout = float(cutoffs["val"]), float(cutoffs["test"])
-        if metadata["dataset"] != dataset or not np.isfinite([validation, holdout]).all():
-            raise ValueError
-        if validation >= holdout:
-            raise ValueError
-    except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
-        raise ValueError("The split manifest needs valid validation and holdout boundaries.") from error
-    # Ranh giới holdout ULB đổi theo phiên bản chia. Tập validation cũ có thể chứa dòng holdout mới.
-    if dataset == "ulb" and metadata.get("split_version") != training_data.SPLIT_VERSION:
-        raise ValueError("Regenerate the shared ULB splits with the current chronological policy.")
-    return validation, holdout
+        entries = json.loads(os.getenv("AI4LIFE_DEVELOPMENT_CATALOGS", "[]"))
+    except json.JSONDecodeError as error:
+        raise ValueError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.") from error
+    if not isinstance(entries, list):
+        raise TypeError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.")
+    for entry in entries:
+        try:
+            yield DevelopmentSource(
+                Path(entry["manifest"]).absolute(), entry["dataset"], split, entry["sha256"], entry["protocol"],
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
 
 
-def dataset_catalog(data_dir: Path = DATA_DIR) -> dict[str, DevelopmentSource]:
-    # Các mẫu ngẫu nhiên lấy từ toàn bộ nguồn có thể chứa giao dịch thuộc holdout.
-    data_dir = data_dir.resolve()
+def _admitted(source):
+    path, dataset, pin = source.path, source.dataset, source.pin
+    if source.protocol == "custodian-pinned-development-csv-v1":
+        return DevelopmentCatalog(path, pin, dataset)
+    return TeamDevelopmentCatalog(path, pin, dataset, protocol=source.protocol)
+
+
+def dataset_catalog(_data_dir: Path = DATA_DIR) -> dict[str, DevelopmentSource]:
+    # Giữ tham số cũ cho bên gọi. Chỉ liệt kê catalog do người vận hành cấu hình.
     catalog = {}
-    for family in training_data.DATASETS:
-        base = data_dir / "processed" / "training" / family
-        manifests = sorted(base.glob(f"*/{training_data.MANIFEST_FILE}"))
-        for manifest in manifests:
-            try:
-                _cutoffs(manifest, family)
-            except ValueError:
-                continue
-            for split, role in DEVELOPMENT_SPLITS.items():
-                path = manifest.parent / f"{split}.csv"
-                if path.is_file() and path.resolve() == path:
-                    name = f"{family.upper()} · {role} (shared)"
-                    if len(manifests) > 1:
-                        name += f" · {manifest.parent.name}"
-                    catalog[name] = DevelopmentSource(path, family, split)
-
-    if find_spec("src.preprocessing.development") is not None:
-        sources = {
-            "sparkov": sparkov.TRAIN_FILE,
-            "ulb": ulb.ULB_FILE,
-            "ieee-cis": ieee_cis.TRANSACTION_FILE,
-        }
-        for family, filename in sources.items():
-            path = data_dir / "raw" / family / filename
-            if path.is_file():
-                for split, role in DEVELOPMENT_SPLITS.items():
-                    catalog[f"{family.upper()} · {role} (Core native)"] = DevelopmentSource(
-                        path, family, split, native=True
-                    )
+    for train in _configured_sources("train"):
+        try:
+            _admitted(train)
+        except (OSError, KeyError, TypeError, ValueError):
+            continue
+        for split, label in DEVELOPMENT_SPLITS.items():
+            source = replace(train, split=split)
+            name = f"{source.dataset.upper()} · {label} ({source.protocol} · {source.pin[:12]})"
+            catalog[name] = source
     return catalog
 
 
@@ -142,69 +129,24 @@ def validate(frame: pd.DataFrame) -> tuple[pd.DataFrame, Fields]:
     return frame, fields
 
 
-def _read(source: Path | TextIOWrapper, *, include_labels: bool = True) -> tuple[pd.DataFrame, Fields]:
-    # Đọc mã định danh dưới dạng chuỗi để giữ nguyên mã dài và các số 0 ở đầu.
-    id_types = dict.fromkeys((*IDS, sparkov.CARD_COLUMN, "zip"), "string")
-    labels = {name.casefold() for name in LABELS}
-    usecols = None if include_labels else lambda name: name.strip().casefold() not in labels
-    # CSV của Core giữ nguyên chuỗi đầu vào. Chỉ chuyển các cột số khi kiểm tra hoặc tạo đặc trưng.
-    dtypes = id_types if include_labels else "string"
-    return validate(
-        pd.read_csv(
-            source,
-            dtype=dtypes,
-            low_memory=False,
-            encoding="utf-8-sig",
-            usecols=usecols,
-            keep_default_na=include_labels,
-        )
-    )
-
-
-@st.cache_data(show_spinner=False, max_entries=4)
-def read_local(path: Path, revision: tuple[int, int]) -> tuple[pd.DataFrame, Fields]:
-    return _read(path)
-
-
-@st.cache_data(show_spinner=False, max_entries=2)
-def read_native(dataset: str, path: Path, revision: tuple[int, int]):
-    # Dùng nguồn đã được Core xác thực. Loader này chỉ trả về train và validation.
-    from src.preprocessing.development import load_development
-
-    train, validation, train_labels, validation_labels, _ = load_development(dataset, path)
-    return train.assign(label=train_labels), validation.assign(label=validation_labels)
-
-
 def open_local(name: str, source: DevelopmentSource) -> Dataset:
     if source.split not in DEVELOPMENT_SPLITS:
         raise ValueError("Choose a train or validation split.")
-    path = source.path
-    stat = path.stat()
-    rev = (stat.st_mtime_ns, stat.st_size)
-    if source.native:
-        parts = read_native(source.dataset, path, rev)
-        frame, fields = validate(parts[0 if source.split == "train" else 1])
+    if source not in _configured_sources(source.split):
+        raise ValueError("Choose a source from the operator-approved development catalog.")
+    catalog = _admitted(source)
+    if isinstance(catalog, DevelopmentCatalog):
+        frame = catalog.read("validation" if source.split == "val" else source.split)
     else:
-        if path.name != f"{source.split}.csv" or path.resolve() != path:
-            raise ValueError("Choose a local development split from the catalog.")
-        validation, holdout = _cutoffs(path.with_name(training_data.MANIFEST_FILE), source.dataset)
-        frame, fields = read_local(path, rev)
-        if training_data.TIME_COLUMN not in frame:
-            raise ValueError("This split needs the time_seconds column.")
-        times = pd.to_numeric(frame[training_data.TIME_COLUMN], errors="coerce").to_numpy(
-            dtype=float, na_value=np.nan
-        )
-        upper = validation if source.split == "train" else holdout
-        if not (np.isfinite(times) & (times < upper)).all() or (
-            source.split == "val" and (times < validation).any()
-        ):
-            raise ValueError("This split contains rows outside its development time window.")
-    return Dataset(name, f"{path}:{rev}:{source.split}", frame, fields, source.split)
+        frame = catalog.read(source.split)
+    frame, fields = validate(frame)
+    return Dataset(name, f"{source.pin}:{source.split}", frame, fields, source.split)
 
 
 @st.cache_data(show_spinner=False, max_entries=4)
 def read_upload(token: str, _content: bytes) -> tuple[pd.DataFrame, Fields]:
     # CSV tải lên chỉ phục vụ chấm điểm. Bỏ cột nhãn ngay khi đọc.
+    labels = {name.casefold() for name in LABELS}
     with TextIOWrapper(BytesIO(_content), encoding="utf-8-sig", newline="") as source:
         try:
             header = [name.strip().casefold() for name in next(csv.reader(source, strict=True), [])]
@@ -213,7 +155,11 @@ def read_upload(token: str, _content: bytes) -> tuple[pd.DataFrame, Fields]:
         if not header or len(set(header)) != len(header):
             raise ValueError("The transaction CSV needs a header with distinct columns.")
         source.seek(0)
-        return _read(source, include_labels=False)
+        frame = pd.read_csv(
+            source, dtype="string", keep_default_na=False, low_memory=False,
+            usecols=lambda name: name.strip().casefold() not in labels,
+        )
+    return validate(frame)
 
 
 def open_upload(name: str, content: bytes) -> Dataset:

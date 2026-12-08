@@ -1,6 +1,6 @@
 # Các gói Python cần để chạy dashboard và chấm điểm giao dịch.
 streamlit>=1.55,<2
-plotly>=5.24,<7
+plotly==7.2.0
 numpy
 pandas>=2.1
 pyarrow

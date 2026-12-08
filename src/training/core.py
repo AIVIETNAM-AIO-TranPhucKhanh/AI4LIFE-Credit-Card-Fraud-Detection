@@ -33,6 +33,7 @@ from src.models.anomaly import GenuineIsolationForest
 from src.models.lightgbm_input import category_frame
 from src.models.registry import Registry
 from src.models.scoring import risk_scores
+from src.preprocessing.catalog import load_catalog_development
 from src.preprocessing.development import load_development
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config/core-models.json"
@@ -151,6 +152,7 @@ def train(
     *,
     cold=False,
     report_training=False,
+    catalog_sha256=None,
 ):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,65}", run_id):
         raise ValueError(
@@ -177,16 +179,18 @@ def train(
     config = json.loads(Path(config_path).read_text())
     registry = Registry(Path(registry_root))
     run = Path(reports_root) / dataset / run_id
-    # Reserving the run directory prevents reusing a partially completed experiment.
-    run.mkdir(parents=True, exist_ok=False)
-    train_raw, valid_raw, y_train, y_valid, manifest = load_development(
-        dataset, Path(path)
+    train_raw, valid_raw, y_train, y_valid, manifest = (
+        load_development(dataset, Path(path))
+        if catalog_sha256 is None
+        else load_catalog_development(dataset, Path(path), catalog_sha256)
     )
     for labels in (y_train, y_valid):
         if not np.array_equal(np.unique(labels), [0, 1]):
             raise ValueError(
                 "Candidate comparison needs both classes on train and validation"
             )
+    # Dùng thư mục mới để giữ riêng báo cáo của từng lượt chạy.
+    run.mkdir(parents=True, exist_ok=False)
     write_new_json(run / "data-manifest.json", manifest)
     session = FeatureSession(dataset, sparkov_history=not cold)
     X = session.transform(train_raw)
@@ -244,6 +248,8 @@ def train(
                 "data_fingerprint": manifest["source_sha256"],
                 "environment": versions,
             }
+            if catalog_sha256 is not None:
+                bundle["catalog_sha256"] = manifest["catalog_sha256"]
             registry.publish(bundle, estimator)
             comparison[name] = {"model_version": version, **evaluation}
             write_new_json(run / f"{name}.json", comparison[name])

@@ -198,10 +198,20 @@ def _candidates(
             continue
         bundle = entries.get((scope.dataset, scope.profile, name, version))
         alerts = row.get("n_alerts")
+        threshold = row.get("threshold")
         if (
             bundle is None
             or bundle["data_fingerprint"] != manifest.get("source_sha256")
-            or bundle["threshold"] != row.get("threshold")
+            or (
+                bundle.get("catalog_sha256") is not None
+                and bundle["catalog_sha256"] != manifest.get("catalog_sha256")
+            )
+            or type(threshold) not in (float, int)
+            or bundle["threshold"] != threshold
+            or float(bundle["threshold"]).hex() != float(threshold).hex()
+            or row.get("artifact_sha256", bundle["artifact_sha256"]) != bundle["artifact_sha256"]
+            or row.get("score_semantics", bundle["score_semantics"]) != bundle["score_semantics"]
+            or row.get("threshold_operator", ">=") != ">="
             or type(alerts) is not int
             or not 0 <= alerts <= scope.rows
             or row.get("cohort", "full") != scope.cohort
