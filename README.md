@@ -1,4 +1,4 @@
-# AI4LIFE Core Engine · v0.2.0-integration-rc1
+# AI4LIFE Core Engine · v0.2.0-integration-rc2
 
 Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_processing` hoặc `manual_review` theo đúng model version. Candidate hợp nhất Core v0.1.1 và phần runtime R1 đã audit để team review cục bộ. Nghiên cứu gốc giữ ở archive riêng tư `v0.2.0-research.1-freeze.1`.
 
@@ -67,3 +67,11 @@ Policy gate dùng `--criteria` có profile, version, artifact, cohort và floors
 - [Architecture](docs/ARCHITECTURE.md), [Data and Feature Contracts](docs/DATA_AND_FEATURE_CONTRACTS.md), [Registry](docs/MODEL_REGISTRY_GUIDE.md), [Inference](docs/INFERENCE_CONTRACT.md).
 - [Integration Handoff](docs/INTEGRATION_HANDOFF.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md) và [Changelog](CHANGELOG.md).
 - Trong workspace bàn giao, mở `handover/README.md` để xem hồ sơ kiểm chứng và source allowlist. Thư mục evidence nội bộ được giữ ngoài source tree chia sẻ.
+
+## Repository cho bài nộp
+
+- `src/`, `scripts/` chứa Core, train/evaluate/serve và catalog. [Data Pipeline và manifest v3](docs/Dataset-manifest.md).
+- `app.py` là dashboard tích hợp sau #17. `dashboard/app.py` chấm điểm qua API local.
+- `notebooks/` có bài thực hành synthetic. `tests/` và `.github/workflows/ci.yml` kiểm hợp đồng.
+
+Đóng góp theo các PR Data Pipeline #12, CI #13, Visualization #14, Core #15 và Dashboard #17. Xem phần quyền truy cập dữ liệu trước khi dùng benchmark.

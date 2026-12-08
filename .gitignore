@@ -15,3 +15,6 @@ experiments/
 artifacts/*
 !artifacts/README.md
 handover/
+
+# Version the output-free course exercise only.
+!notebooks/01-synthetic-core.ipynb
