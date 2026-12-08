@@ -18,10 +18,12 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: tests/requirements-ci.txt
+          cache-dependency-path: |
+            tests/requirements-ci.txt
+            tests/requirements-plots.txt
       - name: Install check dependencies
         run: |
-          python -m pip install -r tests/requirements-ci.txt
+          python -m pip install -r tests/requirements-ci.txt -r tests/requirements-plots.txt
           python -m pip check
       - name: Lint Python
         run: python -m ruff check .
