@@ -36,12 +36,12 @@ def main() -> None:
 
     try:
         sources = dataset_catalog()
-    except ValueError as error:
+    except (TypeError, ValueError) as error:
         st.warning(str(error))
         sources = {}
     try:
         models = model_catalog()
-    except ValueError as error:
+    except (TypeError, ValueError) as error:
         st.warning(str(error))
         models = [PATTERN, AMOUNT]
     cfg = sidebar(page, list(sources), models)

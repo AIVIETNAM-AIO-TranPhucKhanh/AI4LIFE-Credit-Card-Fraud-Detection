@@ -63,7 +63,7 @@ def _configured_sources(split: str):
     except json.JSONDecodeError as error:
         raise ValueError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.") from error
     if not isinstance(entries, list):
-        raise ValueError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.")
+        raise TypeError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.")
     for entry in entries:
         try:
             yield DevelopmentSource(
