@@ -2,7 +2,7 @@
 import csv
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
@@ -56,12 +56,21 @@ class DevelopmentSource:
     protocol: str
 
 
-def _catalog_entries():
-    """The operator supplies pins out-of-band. A data file cannot nominate its own pin."""
-    entries = json.loads(os.getenv("AI4LIFE_DEVELOPMENT_CATALOGS", "[]"))
+def _configured_sources(split: str):
+    """Read the operator's list of development sources and their out-of-band pins."""
+    try:
+        entries = json.loads(os.getenv("AI4LIFE_DEVELOPMENT_CATALOGS", "[]"))
+    except json.JSONDecodeError as error:
+        raise ValueError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.") from error
     if not isinstance(entries, list):
-        raise TypeError("Expected a list of operator-approved development catalogs")
-    return entries
+        raise ValueError("AI4LIFE_DEVELOPMENT_CATALOGS must be a JSON list.")
+    for entry in entries:
+        try:
+            yield DevelopmentSource(
+                Path(entry["manifest"]).absolute(), entry["dataset"], split, entry["sha256"], entry["protocol"],
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
 
 
 def _admitted(source):
@@ -71,22 +80,16 @@ def _admitted(source):
     return TeamDevelopmentCatalog(path, pin, dataset, protocol=source.protocol)
 
 
-def _source(entry, split):
-    return DevelopmentSource(
-        Path(entry["manifest"]).absolute(), entry["dataset"], split, entry["sha256"], entry["protocol"],
-    )
-
-
 def dataset_catalog(_data_dir: Path = DATA_DIR) -> dict[str, DevelopmentSource]:
     # Retain the caller's optional root argument. Discovery is exclusively operator-configured.
     catalog = {}
-    for entry in _catalog_entries():
+    for train in _configured_sources("train"):
         try:
-            _admitted(_source(entry, "train"))
+            _admitted(train)
         except (OSError, KeyError, TypeError, ValueError):
             continue
         for split, label in DEVELOPMENT_SPLITS.items():
-            source = _source(entry, split)
+            source = replace(train, split=split)
             name = f"{source.dataset.upper()} · {label} ({source.protocol} · {source.pin[:12]})"
             catalog[name] = source
     return catalog
@@ -148,7 +151,7 @@ def _read(source: Path | TextIOWrapper, *, include_labels: bool = True) -> tuple
 def open_local(name: str, source: DevelopmentSource) -> Dataset:
     if source.split not in DEVELOPMENT_SPLITS:
         raise ValueError("Choose a train or validation split.")
-    if source not in (_source(entry, source.split) for entry in _catalog_entries()):
+    if source not in _configured_sources(source.split):
         raise ValueError("Choose a source from the operator-approved development catalog.")
     catalog = _admitted(source)
     if isinstance(catalog, DevelopmentCatalog):

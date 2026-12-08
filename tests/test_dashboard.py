@@ -217,6 +217,29 @@ def test_registered_model_uses_core_session_and_rechecks_integrity(tmp_path, mon
         score_dataset(model, source)
 
 
+@pytest.mark.parametrize("configuration", ["{", "{}"])
+def test_malformed_catalog_config_keeps_synthetic_scoring_available(monkeypatch, configuration):
+    monkeypatch.setenv("AI4LIFE_DEVELOPMENT_CATALOGS", configuration)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+    app.button(key="nav_0").click().run()
+    assert not app.exception
+    assert "must be a JSON list" in app.warning[0].value
+    assert app.selectbox(key="source").value == data_service.DEMO_SOURCE
+    app.button(key="nav_2").click().run()
+    app.radio(key="batch_source").set_value("Active dataset").run()
+    app.button(key="run_batch").click().run()
+    assert not app.exception and not app.error
+    assert any(button.label == "Download all scored rows" for button in app.get("download_button"))
+
+
+def test_invalid_catalog_entry_does_not_block_a_valid_approved_entry(tmp_path, monkeypatch):
+    approved = _pin(monkeypatch, _standard_fixture(tmp_path))
+    monkeypatch.setenv("AI4LIFE_DEVELOPMENT_CATALOGS", json.dumps([{}, approved]))
+    sources = data_service.dataset_catalog(tmp_path)
+    assert len(sources) == 2
+    assert all(open_local(name, source).allows_evaluation for name, source in sources.items())
+
+
 def test_catalog_excludes_holdout_and_unverified_samples(tmp_path, monkeypatch):
     manifest = _standard_fixture(tmp_path)
     _pin(monkeypatch, manifest)
