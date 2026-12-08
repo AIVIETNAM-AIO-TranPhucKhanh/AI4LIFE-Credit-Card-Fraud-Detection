@@ -12,7 +12,7 @@ BUDGETS = ("0.005", "0.01")
 
 def _object(value, field):
     if not isinstance(value, dict):
-        raise TypeError(f"{field} must be a JSON object")
+        raise ValueError(f"{field} must be a JSON object")  # noqa: TRY004 - existing report API
     return value
 
 
@@ -22,10 +22,10 @@ def _text(value, field):
     return value
 
 
-def _rate(value, field, *, nullable=True):
+def _rate(value, field, *, nullable=True, upper=1):
     if nullable and value is None:
         return
-    if type(value) not in (float, int) or not 0 <= value <= 1:
+    if type(value) not in (float, int) or not 0 <= value <= upper:
         raise ValueError(f"{field} must be between zero and one")
 
 
@@ -65,7 +65,9 @@ def _validate_metrics(metrics, name):
         if type(k) is not int or k != int(Decimal(budget) * rows):
             raise ValueError(f"{name}: K at {budget} must equal floor(rows × budget)")
         for metric in ("recall", "precision", "fraud_amount_recall"):
-            _rate(values[metric], f"{name}.budgets[{budget}].{metric}")
+            # Summing currency in different orders can place amount recall slightly above one.
+            upper = 1 + 1e-12 if metric == "fraud_amount_recall" else 1
+            _rate(values[metric], f"{name}.budgets[{budget}].{metric}", upper=upper)
 
     curve = metrics.get("precision_recall_curve")
     if curve is not None:
@@ -75,13 +77,17 @@ def _validate_metrics(metrics, name):
 
 def read_comparison_report(path: Path) -> dict:
     """Read one Core comparison.json covering a single feature profile and evaluation cohort."""
-    report = _object(json.loads(path.read_text(encoding="utf-8")), "report")
+    return validate_comparison_report(json.loads(path.read_text(encoding="utf-8")))
+
+
+def validate_comparison_report(report, *, splits=("validation", "test", "holdout")):
+    report = _object(report, "report")
     for field in ("dataset", "run_id", "feature_profile", "manifest_sha256"):
         _text(report.get(field), field)
     if not re.fullmatch(r"[a-fA-F0-9]{64}", report["manifest_sha256"]):
         raise ValueError("manifest_sha256 must be a SHA-256 digest")
-    if report.get("evaluation_split") not in ("validation", "test", "holdout"):
-        raise ValueError("evaluation_split must identify validation, test, or holdout")
+    if report.get("evaluation_split") not in splits:
+        raise ValueError("evaluation_split is outside the allowed report scope")
     models = _object(report.get("models"), "models")
     if not models:
         raise ValueError("comparison report must contain at least one model")

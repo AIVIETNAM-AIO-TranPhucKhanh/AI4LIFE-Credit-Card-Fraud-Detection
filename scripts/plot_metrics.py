@@ -1,8 +1,8 @@
 import argparse
 from pathlib import Path
 
-from src.evaluation.comparison_report import read_comparison_report
 from src.evaluation.metric_plots import render_report
+from src.evaluation.report_contract import read_development_report
 
 
 def main() -> None:
@@ -26,8 +26,8 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        report = read_comparison_report(args.report)
-        folds = tuple(read_comparison_report(path) for path in args.fold_report)
+        report = read_development_report(args.report)
+        folds = tuple(read_development_report(path) for path in args.fold_report)
         count = render_report(report, args.output_dir, folds=folds)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"Error: {error}\n")

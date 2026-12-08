@@ -9,6 +9,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
 from src.evaluation.comparison_report import BUDGETS
+from src.evaluation.report_contract import _fixed_policy
 
 INK = "#17293b"
 MUTED = "#536777"
@@ -110,6 +111,47 @@ def _budget(models, rate, context, path):
     _save(figure, path)
 
 
+def _policy(models, context, path):
+    figure, axis = _figure(
+        "Actual decisions at fixed thresholds",
+        context,
+        (12, max(3.2, 1.6 + 0.55 * len(models))),
+    )
+    axis.set_axis_off()
+    rows = []
+    for name, metrics in models:
+        _fixed_policy(metrics)
+        rows.append(
+            [
+                name,
+                metrics["score_kind"],
+                f">= {metrics['threshold']:.6g}",
+                *(f"{metrics[key]:,}" for key in ("tp", "fp", "fn", "tn", "n_alerts")),
+                f"{metrics['alert_rate']:.2%}",
+            ]
+        )
+    table = axis.table(
+        cellText=rows,
+        colLabels=[
+            "Model",
+            "Score",
+            "Policy",
+            "TP",
+            "FP",
+            "FN",
+            "TN",
+            "Alerts",
+            "Alert rate",
+        ],
+        colWidths=(0.16, 0.2, 0.14, 0.08, 0.08, 0.08, 0.08, 0.08, 0.10),
+        cellLoc="center",
+        loc="center",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(9)
+    _save(figure, path)
+
+
 def _precision_recall(curves, context, path):
     figure, axis = _figure("Precision–Recall by model", context)
     for name, data in curves:
@@ -177,6 +219,8 @@ def render_report(report: dict, output: Path, *, folds: tuple[dict, ...] = ()) -
         if metrics.get("precision_recall_curve") is not None
     ]
 
+    policies = [(name, row) for name, row in models if "threshold_operator" in row]
+
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temporary:
         staged = Path(temporary) / "plots"
@@ -189,6 +233,9 @@ def render_report(report: dict, output: Path, *, folds: tuple[dict, ...] = ()) -
             _precision_recall(
                 curves, f"{context}\n{coverage}", staged / "precision-recall.png"
             )
+        if policies:
+            coverage = f"{len(policies)} of {len(models)} models provide fixed-threshold counts"
+            _policy(policies, f"{context}\n{coverage}", staged / "fixed-policy.png")
         if folds:
             cohort = f"{report['dataset']} / {report['evaluation_split']} / {report['feature_profile']}"
             _fold_plot(models, folds, labels, cohort, staged / "ap-by-fold.png")

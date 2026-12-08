@@ -1,0 +1,7 @@
+{
+  "context_length": 8,
+  "trials": [
+    {"width": 12, "epochs": 2},
+    {"width": 24, "epochs": 3}
+  ]
+}
