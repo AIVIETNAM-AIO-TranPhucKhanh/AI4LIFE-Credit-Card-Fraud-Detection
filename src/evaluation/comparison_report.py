@@ -4,6 +4,7 @@ import json
 import math
 import re
 from decimal import Decimal
+from itertools import pairwise
 from pathlib import Path
 
 BUDGETS = ("0.005", "0.01")
@@ -11,7 +12,7 @@ BUDGETS = ("0.005", "0.01")
 
 def _object(value, field):
     if not isinstance(value, dict):
-        raise ValueError(f"{field} must be a JSON object")
+        raise TypeError(f"{field} must be a JSON object")
     return value
 
 
@@ -40,7 +41,7 @@ def _validate_curve(curve, model):
         raise ValueError(f"{model}: expected paired precision and recall points")
     for value in (*recall, *precision):
         _rate(value, f"{model}.precision_recall_curve", nullable=False)
-    if any(right > left for left, right in zip(recall, recall[1:], strict=False)):
+    if any(right > left for left, right in pairwise(recall)):
         raise ValueError(f"{model}: curve recall must be in descending order")
 
 
