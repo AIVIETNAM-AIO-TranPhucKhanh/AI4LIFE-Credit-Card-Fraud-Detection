@@ -1,5 +1,6 @@
 # Kiểm thử bảng so sánh, ghép bundle đúng phạm vi và bảo vệ dữ liệu holdout.
 import json
+import sys
 from hashlib import sha256
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from sklearn.linear_model import LogisticRegression
 from streamlit.testing.v1 import AppTest
 
 from dashboard.services.comparison import comparison_catalog
+from scripts.evaluate import main as evaluate_main
+from scripts.train import main as train_main
 from src.evaluation.core import evaluate
 from src.features.native import (
     RAW_FIELDS,
@@ -182,6 +185,75 @@ def test_holdout_is_excluded_even_with_registered_versions(experiment):
     assert scope.split == "validation"
     assert set(models) == {"valid-dummy", "valid-logistic"}
     assert all(not row.folds for row in models.values())
+
+
+def test_non_object_report_manifest_skips_only_its_run(experiment):
+    create, _ = experiment
+    malformed, report, _ = create("malformed")
+    create("valid", names=("logistic",))
+    manifest = malformed / "data-manifest.json"
+    write_json(manifest, [])
+    report["manifest_sha256"] = sha256(manifest.read_bytes()).hexdigest()
+    write_json(malformed / "comparison.json", report)
+
+    catalog = comparison_catalog()
+    assert catalog
+    assert all(set(models) == {"valid-logistic"} for models in catalog.values())
+
+
+def test_pinned_validation_export_retains_registered_curve(tmp_path, monkeypatch):
+    rng = np.random.default_rng(42)
+    frame = pd.DataFrame(rng.random((40, len(RAW_FIELDS["ulb"]))), columns=RAW_FIELDS["ulb"])
+    frame["Time"] = np.arange(len(frame))
+    frame["Class"] = np.arange(len(frame)) % 2
+    splits = {}
+    for split, part in (("train", frame.iloc[:20]), ("validation", frame.iloc[20:])):
+        path = tmp_path / f"{split}.csv"
+        part.to_csv(path, index=False)
+        splits[split] = {"file": path.name, "sha256": sha256(path.read_bytes()).hexdigest(), "rows": 20}
+    manifest = tmp_path / "manifest.json"
+    doc = {
+        "scope": "development", "schema_version": 1, "dataset": "ulb",
+        "source_sha256": "a" * 64, "validation_start": 20, "development_end": 40,
+        "splits": splits,
+    }
+    write_json(manifest, doc)
+    registry = tmp_path / "registry"
+    args = [
+        "--dataset", "ulb", "--catalog", str(manifest),
+        "--catalog-sha256", sha256(manifest.read_bytes()).hexdigest(),
+        "--registry", str(registry),
+    ]
+    monkeypatch.setattr(sys, "argv", [
+        "train", *args, "--run-id", "fixture", "--model", "logistic",
+        "--reports", str(tmp_path / "train-reports"),
+    ])
+    train_main()
+
+    reports = tmp_path / "dashboard-reports"
+    monkeypatch.setattr(sys, "argv", [
+        "evaluate", *args, "--version", "fixture-logistic",
+        "--dashboard-reports", str(reports),
+    ])
+    evaluate_main()
+    monkeypatch.setenv("AI4LIFE_REGISTRY", str(registry))
+    monkeypatch.setenv("AI4LIFE_REPORTS", str(reports))
+    ((scope, models),) = comparison_catalog().items()
+    registered, _ = Registry(registry).load("ulb", "fixture-logistic")
+    row = models["fixture-logistic"]
+    assert scope.split == "validation"
+    assert row.metrics["precision_recall_curve"] == registered["evaluation"]["precision_recall_curve"]
+    assert row.curve is not None
+    assert row.metrics["threshold"].hex() == registered["threshold"].hex()
+
+    manifest.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    args[args.index("--catalog-sha256") + 1] = sha256(manifest.read_bytes()).hexdigest()
+    monkeypatch.setattr(sys, "argv", [
+        "evaluate", *args, "--version", "fixture-logistic",
+        "--dashboard-reports", str(reports),
+    ])
+    with pytest.raises(ValueError, match="fitted bundle"):
+        evaluate_main()
 
 
 def test_default_comparison_budget_switch_and_model_selection(experiment):

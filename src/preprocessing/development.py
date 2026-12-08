@@ -167,6 +167,13 @@ def load_development(dataset, path: Path, *, ulb_cohort="quarantine"):
             "sparkov": _sparkov,
             "ieee-cis": _ieee,
         }[dataset](handle)
+    return finish_development(dataset, train, valid, label, manifest, source, ulb_cohort=ulb_cohort)
+
+
+def finish_development(dataset, train, valid, label, manifest, source, *, ulb_cohort):
+    """Áp dụng cùng quy tắc cohort và nhãn cho cả hai nguồn development."""
+    if ulb_cohort not in ("quarantine", "full"):
+        raise ValueError("Invalid ULB validation cohort")
     if dataset == "ulb":
         overlap = ulb_overlap(train, valid)
         labels = _number(valid[label])

@@ -34,7 +34,11 @@ def main() -> None:
         comparison.render()
         return
 
-    sources = dataset_catalog()
+    try:
+        sources = dataset_catalog()
+    except (TypeError, ValueError) as error:
+        st.warning(str(error))
+        sources = {}
     try:
         models = model_catalog()
     except ValueError as error:

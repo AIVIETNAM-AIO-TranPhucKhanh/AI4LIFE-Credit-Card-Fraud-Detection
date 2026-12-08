@@ -16,7 +16,10 @@ from src.training.core import (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=tuple(AMOUNT_FIELDS), required=True)
-    parser.add_argument("--data", type=Path, required=True, help="Native raw CSV")
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--data", type=Path, help="Historical verified source")
+    sources.add_argument("--catalog", type=Path, help="Custodian-pinned development catalog")
+    parser.add_argument("--catalog-sha256", help="Externally trusted catalog pin")
     parser.add_argument(
         "--run-id", required=True, help="New local experiment identifier"
     )
@@ -37,9 +40,11 @@ def main():
         help="Fit Sparkov using transaction-only predictors",
     )
     args = parser.parse_args()
+    if (args.catalog is None) != (args.catalog_sha256 is None):
+        parser.error("--catalog and --catalog-sha256 must be supplied together")
     result = train(
         args.dataset,
-        args.data,
+        args.catalog or args.data,
         args.run_id,
         args.registry,
         args.reports,
@@ -47,6 +52,7 @@ def main():
         args.config,
         cold=args.cold,
         report_training=args.report_training,
+        catalog_sha256=args.catalog_sha256,
     )
     print(
         f"Selected {result['winner']}; comparison: "
