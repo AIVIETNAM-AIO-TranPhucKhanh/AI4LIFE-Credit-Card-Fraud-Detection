@@ -178,6 +178,16 @@ python -m scripts.check_comparison_report --report tests/fixtures/core-compariso
 
 Pass the path to a Core Engine report to check an actual experiment. A model entry can also include `precision_recall_curve` with paired `recall` and `precision` arrays when the evaluator provides curve points. CI validates the contract with synthetic results and runs the tests for any Core Engine or dashboard code present in the checkout.
 
+## Export model comparison charts
+
+With Matplotlib installed, provide the same Core report that the dashboard uses for its comparison table.
+
+```text
+python -m scripts.plot_metrics --report tests/fixtures/core-comparison.json --output-dir data/processed/comparison-plots
+```
+
+The exporter writes the model summary and one chart for each Top-K budget. It overlays the models' Precision–Recall curves when the report includes curve points. To plot AP across folds, pass at least two `--fold-report` arguments in chronological order. Each fold report uses the same dataset, split, feature profile, and model names.
+
 ---
 
 ## Dataset Credits

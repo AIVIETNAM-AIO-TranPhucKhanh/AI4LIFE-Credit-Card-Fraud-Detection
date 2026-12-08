@@ -31,3 +31,8 @@ jobs:
         run: >
           python -m scripts.check_comparison_report
           --report tests/fixtures/core-comparison.json
+      - name: Export synthetic model comparison figures
+        run: >
+          python -m scripts.plot_metrics
+          --report tests/fixtures/core-comparison.json
+          --output-dir "${{ runner.temp }}/comparison-plots"
