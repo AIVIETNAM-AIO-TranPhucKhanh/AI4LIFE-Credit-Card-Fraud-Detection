@@ -9,6 +9,7 @@
 | Visualization | `visualization.txt` | Matplotlib headless. |
 | Testing | `test.txt` | Tổ hợp integration + pytest/Ruff/HTTPX. Dùng cho workflow kiểm synthetic. |
 | Research | `research.txt` | Test stack + Jupyter/tooling. Torch 2.9.1 ở macOS arm64 và Windows x86_64 (bản CPU). |
+| Data acquisition | `data.txt` | Inference + PyArrow, Kaggle CLI và Hugging Face Hub. Chỉ Data Owner cần, để tải nguồn gốc và chia tập bằng `prepare_datasets`/`split_datasets`. Chưa có lock. |
 
 Cài Python 3.11 và native OpenMP theo nền tảng. Với macOS đã kiểm bằng Miniforge libomp, có thể dùng `DYLD_FALLBACK_LIBRARY_PATH=/path/to/miniforge-lib` để wheel tìm thấy thư viện. Wheel macOS có các platform tags riêng. Cho Linux Debian/Ubuntu, cài `libgomp1`. Môi trường verification dùng CPU. Linux x86_64 dùng `xgboost-cpu==3.2.0` với import `xgboost` và version tương ứng. Linux aarch64 dùng distribution `xgboost==3.2.0`; wheel có thể kéo NCCL dù đường scoring dùng CPU. [XGBoost installation guide](https://xgboost.readthedocs.io/en/release_3.2.0/install.html)
 
