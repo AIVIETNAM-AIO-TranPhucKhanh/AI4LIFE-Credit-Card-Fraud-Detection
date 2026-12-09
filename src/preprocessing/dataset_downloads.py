@@ -35,7 +35,9 @@ def download_cardhistory(data_dir: Path) -> Path:
     try:
         from huggingface_hub import snapshot_download
     except ImportError:
-        raise ValueError("Install Hugging Face Hub: python -m pip install huggingface_hub") from None
+        raise ValueError(
+            "Install Hugging Face Hub: python -m pip install -r requirements/data.txt"
+        ) from None
 
     with stage_files(raw_dir, CARDHISTORY_FILES) as staged:
         snapshot = staged.parent / "snapshot"

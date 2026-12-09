@@ -46,6 +46,26 @@ def extract_files(archive_path: Path, destination: Path, filenames: tuple[str, .
             with archive.open(member) as source, (destination / filename).open("wb") as output:
                 shutil.copyfileobj(source, output)
 
+# Chạy Kaggle CLI và giữ lại lý do lỗi thật (đăng nhập, rules, mạng) trong thông báo.
+def _run_kaggle(args: list[str], failure: str) -> None:
+    try:
+        subprocess.run(
+            args,
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except FileNotFoundError:
+        raise ValueError(
+            "Install Kaggle CLI: python -m pip install -r requirements/data.txt"
+        ) from None
+    except subprocess.CalledProcessError as error:
+        detail = " ".join((error.output or "").split())[:300]
+        raise ValueError(f"{failure}: {detail}" if detail else failure) from None
+
 # Dùng Kaggle CLI để tải dữ liệu.
 def download_files(dataset_handle: str, destination: Path, filenames: tuple[str, ...]) -> None:
     if destination.exists():
@@ -53,17 +73,10 @@ def download_files(dataset_handle: str, destination: Path, filenames: tuple[str,
         return
 
     with stage_files(destination, filenames) as staged:
-        try:
-            subprocess.run(
-                ["kaggle", "datasets", "download", "-d", dataset_handle, "-p", str(staged.parent), "-q"],
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        except FileNotFoundError:
-            raise ValueError("Install Kaggle CLI: python -m pip install kaggle") from None
-        except subprocess.CalledProcessError:
-            raise ValueError(f"Kaggle download failed for {dataset_handle}. Check login and network.") from None
+        _run_kaggle(
+            ["kaggle", "datasets", "download", "-d", dataset_handle, "-p", str(staged.parent), "-q"],
+            f"Kaggle download failed for {dataset_handle}",
+        )
 
         archive_name = f"{dataset_handle.rsplit('/', 1)[-1]}.zip"
         require_files(staged.parent, (archive_name,))
@@ -77,17 +90,10 @@ def _extract_competition(
         return
 
     download_dir = staged.parent
-    try:
-        subprocess.run(
-            ["kaggle", "competitions", "download", competition, "-p", str(download_dir), "-q"],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except FileNotFoundError:
-        raise ValueError("Install Kaggle CLI: python -m pip install kaggle") from None
-    except subprocess.CalledProcessError:
-        raise ValueError(f"Kaggle download failed for {competition}. Check login and rules.") from None
+    _run_kaggle(
+        ["kaggle", "competitions", "download", competition, "-p", str(download_dir), "-q"],
+        f"Kaggle download failed for {competition}",
+    )
 
     archive_name = f"{competition}.zip"
     require_files(download_dir, (archive_name,))
