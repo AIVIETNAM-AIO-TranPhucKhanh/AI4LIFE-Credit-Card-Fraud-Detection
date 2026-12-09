@@ -23,27 +23,28 @@ All four bundles use Platt calibration and their original inclusive cutoff. The 
 After the release entry lists `AI4LIFE-R1-frozen-registry.tar.gz` and `SHA256SUMS`, use these commands. Run from a checkout of that release tag. Activate Python 3.11 and install the applicable [hash lock](../requirements/README.md). Use the test lock for dashboard and API, plus native OpenMP as described there.
 
 ```sh
-mkdir -p release-assets
-gh release download v0.2.0-full-research.1 \
-  --repo AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection \
-  --pattern AI4LIFE-R1-frozen-registry.tar.gz --pattern SHA256SUMS --dir release-assets
+ASSETS="${AI4LIFE_ASSET_ROOT:-$HOME/ai4life-artifacts/v0.2.0-full-research.1}"
+BASE=https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/download/v0.2.0-full-research.1
+mkdir -p "$ASSETS"
+curl -fL "$BASE/AI4LIFE-R1-frozen-registry.tar.gz" -o "$ASSETS/AI4LIFE-R1-frozen-registry.tar.gz"
+curl -fL "$BASE/SHA256SUMS" -o "$ASSETS/SHA256SUMS"
 (
-  cd release-assets
+  cd "$ASSETS"
   grep '  AI4LIFE-R1-frozen-registry.tar.gz$' SHA256SUMS | shasum -a 256 -c -
 )
-mkdir release-assets/r1
-tar -xzf release-assets/AI4LIFE-R1-frozen-registry.tar.gz -C release-assets/r1
-(cd release-assets/r1 && shasum -a 256 -c SHA256SUMS)
+mkdir "$ASSETS/r1"
+tar -xzf "$ASSETS/AI4LIFE-R1-frozen-registry.tar.gz" -C "$ASSETS/r1"
+(cd "$ASSETS/r1" && shasum -a 256 -c SHA256SUMS)
 export AI4LIFE_FROZEN_RELEASE=1
-export AI4LIFE_REGISTRY="$PWD/release-assets/r1/registry"
-export AI4LIFE_REPORTS="$PWD/release-assets/r1/historical-validation"
+export AI4LIFE_REGISTRY="$ASSETS/r1/registry"
+export AI4LIFE_REPORTS="$ASSETS/r1/historical-validation"
 python -m scripts.predict models
 python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
 In another shell with the same environment, run `python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000`. Use `GET /models` for discovery and `POST /predict` with the [inference contract](INFERENCE_CONTRACT.md). Load serialized estimators only from a verified project release. The registry verifier independently checks each model against the pinned source manifest.
 
-The dashboard lists sealed historical validation reports. Development transactions require an approved catalog and pin. For Sparkov, use the official training pool or the separately approved development asset, and keep the official test file out of the catalog. For IEEE-CIS, get access from Kaggle under the competition terms. Keep the project final holdout gated for every dataset. Linux Sparkov Cold exact-digest verification remains a known failure.
+The dashboard lists sealed historical validation reports. Development transactions require an approved catalog and pin. For Sparkov, obtain the pinned official train file with `python -m scripts.prepare_core_data --dataset sparkov --data-dir "$DATA_ROOT"` in the authorized local storage. Keep the official test file out of the catalog. If the release lists `AI4LIFE-Sparkov-development.tar.gz`, verify it against `SHA256SUMS`, extract it outside the checkout, and configure the dashboard using the catalog bundled in that asset. For IEEE-CIS, get access from Kaggle under the competition terms. Keep the project final holdout gated for every dataset. Linux Sparkov Cold exact-digest verification remains a known failure.
 
 ## Distribution status
 
