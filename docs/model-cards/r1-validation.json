@@ -1,0 +1,149 @@
+{
+  "scope": "retrospective development validation",
+  "models": {
+    "opt-r1-ieee-cis-platt": {
+      "feature_profile": "ieee-cis-native-v1",
+      "model_name": "catboost",
+      "threshold_hex": "0x1.ec4defba39c3bp-1",
+      "metrics": {
+        "rows": 88581,
+        "fraud_cases": 3042,
+        "average_precision": 0.5260277844453067,
+        "roc_auc": 0.9136150656341178,
+        "budgets": {
+          "0.005": {
+            "k": 442,
+            "tp": 405,
+            "precision": 0.916289592760181,
+            "recall": 0.13313609467455623,
+            "fraud_amount_recall": 0.09776868812878743
+          },
+          "0.01": {
+            "k": 885,
+            "tp": 764,
+            "precision": 0.8632768361581921,
+            "recall": 0.2511505588428665,
+            "fraud_amount_recall": 0.17922434503052911
+          }
+        },
+        "threshold": 0.961532107813475,
+        "n_alerts": 257,
+        "tp": 240,
+        "fp": 17,
+        "fn": 2802,
+        "tn": 85522,
+        "recall": 0.07889546351084813,
+        "precision": 0.933852140077821,
+        "alert_rate": 0.0029012993757126246
+      }
+    },
+    "opt-r1-sparkov-cold-platt": {
+      "feature_profile": "sparkov-cold-v1",
+      "model_name": "mlp",
+      "threshold_hex": "0x1.7604388330eefp-1",
+      "metrics": {
+        "rows": 224989,
+        "fraud_cases": 1249,
+        "average_precision": 0.8590674526213099,
+        "roc_auc": 0.9972563981282461,
+        "budgets": {
+          "0.005": {
+            "k": 1124,
+            "tp": 931,
+            "precision": 0.8282918149466192,
+            "recall": 0.745396317053643,
+            "fraud_amount_recall": 0.8494372268051098
+          },
+          "0.01": {
+            "k": 2249,
+            "tp": 1118,
+            "precision": 0.49710982658959535,
+            "recall": 0.8951160928742994,
+            "fraud_amount_recall": 0.9818745257491543
+          }
+        },
+        "threshold": 0.7305009517808382,
+        "n_alerts": 849,
+        "tp": 802,
+        "fp": 47,
+        "fn": 447,
+        "tn": 223693,
+        "recall": 0.6421136909527622,
+        "precision": 0.944640753828033,
+        "alert_rate": 0.003773517816426581
+      }
+    },
+    "opt-r1-sparkov-history-platt": {
+      "feature_profile": "sparkov-history-v2",
+      "model_name": "xgboost",
+      "threshold_hex": "0x1.ef8c2d80593e3p-1",
+      "metrics": {
+        "rows": 224989,
+        "fraud_cases": 1249,
+        "average_precision": 0.9698746951218605,
+        "roc_auc": 0.9994880932009396,
+        "budgets": {
+          "0.005": {
+            "k": 1124,
+            "tp": 1089,
+            "precision": 0.9688612099644128,
+            "recall": 0.8718975180144115,
+            "fraud_amount_recall": 0.906215237640509
+          },
+          "0.01": {
+            "k": 2249,
+            "tp": 1222,
+            "precision": 0.5433526011560693,
+            "recall": 0.978382706164932,
+            "fraud_amount_recall": 0.9973028600730803
+          }
+        },
+        "threshold": 0.9678663462806266,
+        "n_alerts": 896,
+        "tp": 894,
+        "fp": 2,
+        "fn": 355,
+        "tn": 223738,
+        "recall": 0.7157726180944756,
+        "precision": 0.9977678571428571,
+        "alert_rate": 0.003982416918160443
+      }
+    },
+    "opt-r1-ulb-platt": {
+      "feature_profile": "ulb-native-v1",
+      "model_name": "random_forest",
+      "threshold_hex": "0x1.af15c7f9f2744p-6",
+      "metrics": {
+        "rows": 56402,
+        "fraud_cases": 57,
+        "average_precision": 0.7642829767587679,
+        "roc_auc": 0.9441658765780366,
+        "budgets": {
+          "0.005": {
+            "k": 282,
+            "tp": 46,
+            "precision": 0.16312056737588654,
+            "recall": 0.8070175438596491,
+            "fraud_amount_recall": 0.6345288931730533
+          },
+          "0.01": {
+            "k": 564,
+            "tp": 47,
+            "precision": 0.08333333333333333,
+            "recall": 0.8245614035087719,
+            "fraud_amount_recall": 0.6936577197943928
+          }
+        },
+        "threshold": 0.026311345376405684,
+        "n_alerts": 429,
+        "tp": 47,
+        "fp": 382,
+        "fn": 10,
+        "tn": 55963,
+        "recall": 0.8245614035087719,
+        "precision": 0.10955710955710955,
+        "alert_rate": 0.007606113258395092
+      }
+    }
+  }
+}

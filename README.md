@@ -13,6 +13,8 @@ Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_process
 
 ## Kết quả development và hướng dẫn nghiên cứu
 
+Xem [Full Research Release](docs/FULL_RESEARCH_RELEASE.md) để tra model card, tải registry đã được duyệt và chạy dashboard với fitted models.
+
 Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải review, phạm vi feature khi phục vụ và khả năng tái lập. Sparkov Cold chấm một giao dịch theo dữ liệu hiện tại. History có thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm.
 
 - Trên 79.593 giao dịch Sparkov cùng cohort, thêm lịch sử vào LightGBM 15 lá tăng mean-fold AP 0,0990. R1 History vẫn cao hơn ứng viên R2 tốt nhất trên đúng các giao dịch đó.
