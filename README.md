@@ -13,7 +13,7 @@ Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_process
 
 ## Kết quả development và hướng dẫn nghiên cứu
 
-Xem [Full Research Release](docs/FULL_RESEARCH_RELEASE.md) để tra model card, tải registry đã được duyệt và chạy dashboard với fitted models.
+Xem [Full Research Release](docs/FULL_RESEARCH_RELEASE.md) để tra model card và xem cách chạy dashboard với fitted models khi release công khai. CODEOWNER đã cho phép phát hành registry, và asset sẽ tải được sau khi release được công bố.
 
 Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải review, phạm vi feature khi phục vụ và khả năng tái lập. Sparkov Cold chấm một giao dịch theo dữ liệu hiện tại. History có thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm.
 

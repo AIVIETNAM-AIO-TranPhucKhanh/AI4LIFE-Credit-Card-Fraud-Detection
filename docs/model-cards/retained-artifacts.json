@@ -15,7 +15,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "06f795cf2fea4dcbb0a610fd7361633a6bdd6fee53635b2166b9707a493d265d",
@@ -28,7 +28,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "0796324596ee48d2d06da9351de6ac86bca23c2ce95c9503df56d2dd0f0100c3",
@@ -44,7 +44,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "07ffa321b8dfec0775e1d80a6e3e132a860e15f98faebbeed6831d4603df62ea",
@@ -60,7 +60,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "09cd40ee1b9fdc713f63579ab0c39383893742ac79aa6b4d5bb08e91005b7408",
@@ -76,7 +76,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "11f9b2f46d04a11a2231c6396431305e2e1b15d57426fe712947749b452d3441",
@@ -92,7 +92,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "12581ba31a51fc4edf033abcc53ea7baeb905d9628c2bb72813fdff9135d7d32",
@@ -108,7 +108,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "13e9c395c228d6044363b163e38b9d23a98cb6a0faab2ad5e69ff68452109194",
@@ -124,7 +124,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "14b1b7982ec6716e04f2ac3bc7aadfae425ed16b7c487d4406ff1d9d0922b884",
@@ -137,7 +137,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1651bbd8207c3856a7b981ade700de0668ffdb71fb22e076e6326007f37fadf3",
@@ -150,7 +150,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "16ab19f667f5b29d4d815d83f6e6d9a110c03da63f9f55ce109d85b0d9dd0d35",
@@ -166,7 +166,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "189ab8839aa1ad0f27d2a97afcef3e238e5102f3edd5deb16a003d9a67b4ee98",
@@ -179,7 +179,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1ab0d98f7c144a5e5baff72f66d96ebda1bc3500851d4d7668c7117d203d598d",
@@ -192,7 +192,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1b555bf010ef7e5c68edcdfc79e967dbebc9491f43ff2a267bb849b8c33e0f4a",
@@ -215,7 +215,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1b7dc75913b81fc061f5b58305e66005bef9024b33d81270f9a7ded05ccd7cbf",
@@ -228,7 +228,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1d8773ca1d8ae91a752b7b66f89d03e92c896b56355ee1f68809bcf6e8a483d7",
@@ -241,7 +241,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1dc2db2ab3d806151b577e79883527e7be234c1e672f0c6047260c46a31ad12a",
@@ -257,7 +257,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1fb21bfcfed97e3f3b4465b23bbea8ba8e2b31512dc6be78a6deec3341353b9f",
@@ -270,7 +270,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "1fdb50534d73923e4afc66cb97a957653a1adf5b65cf49cde2e682b9a9d6f900",
@@ -283,7 +283,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "2203b66e51dbb0c3a6d7889c381c59d452a5fc0ff97bd8591a27bac0424134c4",
@@ -306,7 +306,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "27d11c589cab86f1ac500d85751eaa270841d10e9a7d6ad39ee378ab84c8e1de",
@@ -319,7 +319,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "28d04eb8cda543d0c94c307825386a5a896e3ead30ba8b41e278719459adbd65",
@@ -349,7 +349,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "2db696df2114957f416b52bc6680b345ddc2b53ab6aef18b1bb9e1d760bfb38f",
@@ -362,7 +362,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "2e2385d8ec2b8b0e7ab258e49129bfe5f837ff6f7f1787e63db1bc6addc61bea",
@@ -378,7 +378,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "2e909ac5ebd7f98968cbbb07a9dbb3320e24544b9ec151fe1875a4d74096559f",
@@ -391,7 +391,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3185ac5018ec55d1e94071a278b28197702a1346eeca34b2f4ac980d56d9e595",
@@ -407,7 +407,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "31f02cfaf11c3c455d2f6a09ed586bea8430f53de9c994cf6e19867fe69cadcc",
@@ -420,7 +420,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "323c7bcdf1d7de91c3090cc0884f5036944884172be60ded8b763f6ea663d69d",
@@ -433,7 +433,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "36da4efa3030a5909da53459ae50f687e7864b37d3d63e781c14383847e65920",
@@ -446,7 +446,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "37c416ce66e873ae1418d07698cc472a6daaa446a2b967293833b09102179978",
@@ -469,7 +469,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3a8f0b8e881dc6890e3a11b939de135b2fe66edfcf535f7bc2d25514dd09249e",
@@ -485,7 +485,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3af88f974d720af7c9d72206264838de78f5e1103af9f080a825f0d61e255cda",
@@ -501,7 +501,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3da5f775ea8ca2f9b1926c2675e2005768abe7868803031fe281bd104bac0cc7",
@@ -514,7 +514,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3ea5b38a5c360f990b1cd9d209042684a148c4930d855793d33777e08a2c5346",
@@ -527,7 +527,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3ed2f57ecfff8005dc455058f5a7be0d5e0e22002f8c4c7a236aef47deb29041",
@@ -540,7 +540,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3f0d482b8dff983627e0f70eff42ef004f085aa3a3b41e887eefb2d8e054cbdc",
@@ -556,7 +556,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "3fac6ee569ab66445f8f834f86219389389ac1a728ffbd70254145e471a666ae",
@@ -572,7 +572,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "43616b6007f7ed067cf54489128f740a9ced4d2f30074c866514dc83c62d2545",
@@ -585,7 +585,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "45921bc2033edaaf260bd4df69c39acd83a97f67734fcbb07a27d7772621fe57",
@@ -601,7 +601,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "487db3aa2b98153808879274e8203a49c33e88fe7f3b37b2071c3334ee5077c3",
@@ -614,7 +614,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "4fb3661cbb6a55d6e957bc43ccb5f4183173e4b0a510c6275239411b148eabf3",
@@ -630,7 +630,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "50d9709763d14d9ca348e376a65802ff5d20051157cf267246da1588b7cb7561",
@@ -646,7 +646,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "53dcd86d1b64b2454ed5736a1099bf28d6a27211527152ed5be07b8e41433573",
@@ -659,7 +659,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "54b470e2671b7099b82228500e2b6e2d6d318044d40627eafa586ac49ad14cdc",
@@ -672,7 +672,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "57b1fe4470c0e4d65464da937abbab21192f04f53193abe0b039494fe7ef16b0",
@@ -695,7 +695,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "58e1b1fcd9fdf948d3cce7a423b5e4977b62c72aa69e1f2cb383e1633770faa3",
@@ -708,7 +708,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "5d9f6501a74624148d3adbd58d78dae79b405358fbd413805c08ce500f043565",
@@ -724,7 +724,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "5de8cefae12682e4e015b1d990ba01ae37d82d2f7262cd73bce911ab9df6b510",
@@ -737,7 +737,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "5df26f4a81d1aefd3dd354ffb327180a39775a58be9b0d36ea42abf681677696",
@@ -753,7 +753,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6075819da112197db9815d5ea3f9209bb246653b07eee480e4292d7aae61a7db",
@@ -766,7 +766,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "614bdff213b3b16bc86fbcb8958d470c44608716ae2bce281b66d2424742be78",
@@ -782,7 +782,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "64102b57b75f6934c6cdcb5e1051ed245709b65951f5d2536ce5623cb51654ae",
@@ -795,7 +795,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6428a25238aad26f6b4c5a35ff9ca4f73effe2cac39ab206c6bd3df302b72ed4",
@@ -811,7 +811,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "650d4b979bad4aaa4a16103baf3a3feedf1eab30c4479f597f7767de3ab32f40",
@@ -827,7 +827,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "65773ac601f7a859a209abfc18237c9118e6ad3ab853bb3c608312762e884536",
@@ -840,7 +840,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "66a4658f5e5bcef76d697c95d4b222403b889f6bf1cdcbe59db1ca3b051baeb2",
@@ -853,7 +853,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6ac965232d8311fd2b2143076fb2dd9a84627995b6254ac96151f313aa70e321",
@@ -866,7 +866,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6aef9df27b76eb3c8238b957f761db09987530ae8fd6f04c3e878feb99596743",
@@ -889,7 +889,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6c01aebcf003d1e00b93b0d2e8e314f5c67e65a8023672a48ac0f33709438e9c",
@@ -905,7 +905,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6d968e130388ca516366b3c4a6272f2dc61fdc24c839ba1132e2107747725e93",
@@ -918,7 +918,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "6e6ef0ac5febfc9d18bb28d456a414419714372439f74ade6a8dfa4349577744",
@@ -931,7 +931,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "70216dbfd03ae3fd1c4b9c5bcbde5cbecd7a6c3a49991892955e61357622059a",
@@ -947,7 +947,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "724d8f28d3443c095df7cf6fd0e7c69ce36ae4de9b2ef2a88cd16a01f0acd7e5",
@@ -963,7 +963,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "730f0109c7e2f5c4a976e632e916ec0e1048df59d3ab857b990ab10ea7d7ce93",
@@ -976,7 +976,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "741d95ff3f9a8bdf65b2bd48f18c070e0bc70475f2659092dccdfb71f4091144",
@@ -989,7 +989,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "7526af77980b065004eeaf0f6312c2e255c8510c3584b8d8c05767d0d3ab4132",
@@ -1005,7 +1005,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "760f69ae33724e5026e7eadd0300a1e8187941b727bf5241adef12a538c0c5be",
@@ -1021,7 +1021,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "77aa063d9987dbeec8298ac3b1a66c96cc02b92bd36415aeda4d986acf391fef",
@@ -1034,7 +1034,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "796f497eb3619dc908b425f6347784f386f74c90a3c066e40a69e3a427a3886a",
@@ -1050,7 +1050,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "7b386634e48b3642360529d57c79b097f3ec79787305558e87c68c373031dc41",
@@ -1063,7 +1063,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "7bebc3e2d277a99bd635395b4d17f234c71a0d79e64f081398171bf4a9965271",
@@ -1076,7 +1076,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "807d54240e14008d686f1039c1d8b8a92ba71f8f9cc6c16a2b4b948a778daf7d",
@@ -1092,7 +1092,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "83890d8e04e4397e6d84032175dd7247a4583d4ef5dc7b5a55f4c15d005ccd7b",
@@ -1108,7 +1108,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "83aca37135a9bcf32d748d15235c1a7de08208cbe7568bb9a027a3080de6205f",
@@ -1121,7 +1121,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "848dd96271e5f82d068e7532fd3b8fa69a0e3b8f605cdc2346f3d3609ec2321f",
@@ -1134,7 +1134,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "86824a36050bad442cac7c784a5817cb27b1716c320289271767b0a52e725ce7",
@@ -1150,7 +1150,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "8788a43afaa8e77f7435771de00b3f71efacaf4054eeab9a841cd19de317fc77",
@@ -1166,7 +1166,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "8ca217b4894f04c9e10652c561327b4e943042c73791df9893e6892719d12c29",
@@ -1182,7 +1182,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "8ce2146201e56f8ce75e84b89feaf82470a1b40765e5f240d68da21a096eb298",
@@ -1198,7 +1198,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "91f0cb713d3bf4b3e5f90b65ef667c6ace70ab9f20594d075ad64df6f77bab2b",
@@ -1211,7 +1211,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "9421fd4979583d722ccaa0fb79440f2563a0201ac7d72f61bec7c2d3cc713888",
@@ -1224,7 +1224,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "976e1f9a75eae5f166d1c2bc05908c0b7e0321ded5373178a7178d3c3b69886e",
@@ -1237,7 +1237,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "9807e6632a2e19951b0f404f14a4ea752498a9921ea7270c2131b07ca5c2f3c5",
@@ -1253,7 +1253,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "993aa817b163cb2866b686e191e02c12937d78455c354809d417b4523629a4ab",
@@ -1276,7 +1276,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "9c4af467f1baf3e345c96e207236eb87984658eb4cafc2798632fa4e00e37120",
@@ -1289,7 +1289,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "9fd2f270bfd76c9dd98bac5d5590413755aa4cfa668089f08c0be5174281fa86",
@@ -1302,7 +1302,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "a3b0b1ee7c5b90f0325dfd44dc3d510b24c2152cde84e046a96dd05aca63d390",
@@ -1318,7 +1318,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "a699841910ee22f4bad53bfb15e0f2891eac772bc5670fd3f98af4f3c3bb1830",
@@ -1331,7 +1331,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ab3ac12a91b3980663f3ded5b37e650100c5653d2023568c7069aa34fc775473",
@@ -1344,7 +1344,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ab404e4f5027c1714146e78099b407ac313cd6395aebd42f9c41423ccc1c3182",
@@ -1360,7 +1360,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ad8b541e3f1501a4573912a3a78323ed498f0834c2cc126bbb2f0a88d048ec19",
@@ -1376,7 +1376,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ae3f650f65982d816a8a05e9ce58a13de2cfb896fafe0ecd9c54649a4a3554eb",
@@ -1389,7 +1389,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "aea3ed8d3f0802d83677e5cd0a2019993de2586793138a60bbb6449f9430570f",
@@ -1405,7 +1405,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "af8e596caea1f964cd54bb9b2f4b77c5a7d12a612f77ddce2f6e5ddd1084a3d7",
@@ -1418,7 +1418,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "b0b9b5eb72e1320db64002b7f3ef3e63a64906cddd155ec21e37388b351b1622",
@@ -1431,7 +1431,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "b485adbfaf296f268bd53fed199fb1741102956800bbee0007f328af6eed4f67",
@@ -1447,7 +1447,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "bab367d70e7cc09c05f14ac25991cfa11de11aa5a4f968214ad2e9b736daad8f",
@@ -1463,7 +1463,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "bbeb7b6b05779b4cf3bd9f45a0cde6a9e9a617884b13f31135584f72a16158bc",
@@ -1479,7 +1479,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "bea2c51dabc7391989e07bc917a0febea12d3717cd306e8a5aa881b487e6b733",
@@ -1492,7 +1492,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c0c9873f864ea852817e9e9786b712cfc73956889716af1b327a029c7c0ccda2",
@@ -1505,7 +1505,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c357ebde93b288ce9744ef005b6924cc1111ee4df2897e4644a90b5bcdd9aee8",
@@ -1518,7 +1518,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c37f04e1deed59bc8875d841b94b888416911636e6a49705db7c7bbfea100d17",
@@ -1531,7 +1531,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c8310e187fdde64847e1654dbdd7a89fb331adde9c0cbd0d95fdedce6df70608",
@@ -1547,7 +1547,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c91fa5dd6a2b19b69a513142ca54fade159910fc32ee10a099cf1f3df8c0a44e",
@@ -1563,7 +1563,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c998572001447ccfa9923222d492fe4a001139198adf99c4e242daac23a45c9b",
@@ -1576,7 +1576,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "c9c54aea8e7f841fbd27c674b8bcb8fb3f5df2f08631c4eb09b45bf4f1412221",
@@ -1589,7 +1589,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ca28ae2fd3e4fa9e77da390eae4d059a82ca1f42f6d27a8aca7fd41036d36cbd",
@@ -1602,7 +1602,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "cc5dfcf0bd7d874712fb8e5c802c4a6f4d3d4ebeb410182394a470ceeeb22691",
@@ -1618,7 +1618,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "cf03083da4baaafa63b0a52730a8eb9127e9cc16d6815414d22e6cb57db211fe",
@@ -1634,7 +1634,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "cfc92a9fa66ad5ccc958a1547d85fefdca9e492ffefb8917b993b6b340e57b2c",
@@ -1647,7 +1647,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d0562517fb3a6412d60ba89c35d52bd73c3bc8b30a83e65508a1f777f1c2c1da",
@@ -1663,7 +1663,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d0ad573331bc272ab80fbc7e3fff0573d6fcd1de96c5217fc76bb789a458dfda",
@@ -1679,7 +1679,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d4a982c6b87a169ebe3e08cfcc0aa06e158f8c50cdc7944c82c6455a925760b8",
@@ -1692,7 +1692,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d4ea8acc3aa31653022089ba4306caa3a8d06bb55111f692fab924d3918ede35",
@@ -1708,7 +1708,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d555edb8e417ae0d54ff8390c2b12389b1edcb40d090388c027c61a04a21c916",
@@ -1731,7 +1731,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d6d1c9b68c979317ff8bd05b2d15fc1e6cc30d41726cd468115a37ca430f14af",
@@ -1744,7 +1744,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d79b323f532402b6dd5acf907fbf6cd99a307920e23484d56055a641d888acfd",
@@ -1760,7 +1760,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d8bc36b6ba34b5b0c03ee44e30225145578bfa5cfc24df26334ba67d1d745236",
@@ -1776,7 +1776,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d8c3a8ced37741fb36e1800e8613374447f3261171f3a39a322cbacccbeb849c",
@@ -1789,7 +1789,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "d9da804c122abb3fd5b32f665ff2c290e605b270caecff604a18756fcef76578",
@@ -1805,7 +1805,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "db9cf71ce4e9e3a818378c93edbf321157dfb74613b29df039a4564e5e06c20f",
@@ -1818,7 +1818,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "dbbe7718e56ebe1758adffe39b27a12fc702050ff8f231f48ea475c172c39f9a",
@@ -1834,7 +1834,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "dd3a1768183443234d6d9def5c75270ab3e853cfb53a95aecd29bbf65cec7db4",
@@ -1847,7 +1847,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "deec53ab8da45c4d4595b921ab7250c0d38af5a47399c4f503bb3f4a8345e3e2",
@@ -1870,7 +1870,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "dfa7c6bca5bdfd5c94f144b8482e0ce40b1a62a792b1e904d01de13926443879",
@@ -1886,7 +1886,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "e2aef04c2c7e85fe22d4b35fc2d9745189b82e28161d8409e596d816945a2325",
@@ -1899,7 +1899,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "e590a555d464250c4c68197b747b3c5729c327d8d75404e0da8258b054c69be4",
@@ -1915,7 +1915,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "e726916508c5c97ee570c414af275b58500aa9c13d5d48c1238fb591b64a151a",
@@ -1928,7 +1928,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "e733af205f2678a739b9117c69cab70183e21949a180795be0d00efdfe38af35",
@@ -1944,7 +1944,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "e878ee4342bbbb3291835d7ff5548670751135d4acad09820b477dd7816dc8e6",
@@ -1960,7 +1960,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ea879b50c58576472c75788d0f9a162d58b6a1496839077ec4cddd1407f80bc5",
@@ -1990,7 +1990,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "eb3eaa311bb2309ec0916c83184b0a05b996c750eeb5f71bf447f22dd4cfc252",
@@ -2006,7 +2006,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ed05ba3265b5a6f463b32ae6e57afdab8b4d08a0bd69af71cc587bf3e797c37f",
@@ -2019,7 +2019,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ed2961ebb34b6245fe59062321f8d515558ef6219d7068f9f0f7c2f3d106c782",
@@ -2032,7 +2032,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f09ca0415f1b70974cece447a53cbb4337620a777e6e8821d39c0f9f9db9a076",
@@ -2062,7 +2062,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f0b28188bfd011648146e5bbdc3b15cd31a1fa5a0a722ba7e0bc9c7bdc8881b9",
@@ -2075,7 +2075,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f119821f664591de77eaabd21a10ad8adcbf5f5aa539443e19ef2246c79a7549",
@@ -2088,7 +2088,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f2de02e5d0283a3eddaba4ad9c2a8cf98f938e15d1b944e0d4a4c71d0ecc5fea",
@@ -2104,7 +2104,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f46bac71424e31d42ecc6a7a963666920de00d6a1a1486147e2f05f523b5512b",
@@ -2117,7 +2117,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f5e253f0f1fafcd64257c4422697ece91e2107330bee5602220f0f7684d28499",
@@ -2133,7 +2133,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "f6071752fae172fd547bbf0587fe8cb26a9bcf54a2b1eb6a177131a725b2f0da",
@@ -2149,7 +2149,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "fd3d865d201a6dbd456f63bed5c46e24c25d09807d806d405823d75771b3e6bf",
@@ -2165,7 +2165,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "fd8a740b492cccd8c67c6715402a28880e5c0fe360a980ce788254a0836d2e8e",
@@ -2178,7 +2178,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "fdf7fdf17384a746bba7cf970887995ba46b7a8fe51c9d6a407da65b4820713d",
@@ -2191,7 +2191,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ff1fd320137b860059823a069bf7e94ca20c31d61d01f4289aac5544a8549f5c",
@@ -2204,7 +2204,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     },
     {
       "sha256": "ffe87b8ab0fc7c3dbadc4959ea17de19bc5468dc12bdd3761c09c6c72c7b9cab",
@@ -2217,7 +2217,7 @@
         }
       ],
       "availability": "verified-retained",
-      "public_status": "rights-and-content-review"
+      "public_status": "authorized-pending-publication"
     }
   ]
 }

@@ -11,3 +11,5 @@ Dùng Python 3.11 và môi trường theo [Dependency strategy](../../requiremen
 [Các bảng aggregate và SHA-256 nguồn](aggregate/manifest.json) mô tả file đầu vào của nhóm 07–13. Các figure được tạo trong notebook khi chạy. Các bản gốc cùng output lịch sử thuộc bộ hồ sơ R1 và có hướng dẫn trong [Reproducibility](../../docs/REPRODUCIBILITY_GUIDE.md). Xem [bài thực hành synthetic đầu cuối](../01-synthetic-core.ipynb) để tập chạy fit, registry và inference có kiểm soát.
 
 Số liệu 07–13 thuộc development hồi cứu. Bảng thời gian và reliability loại các nhóm không đủ hỗ trợ trong gói này, nên có thể khác bố cục bảng trong notebook lịch sử. Kết quả không đại diện cho independent holdout hoặc hiệu quả production.
+
+- [Historical snapshots and publication scope](historical/README.md) for selected original cells and aggregate documentary outputs.
