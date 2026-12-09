@@ -63,12 +63,17 @@ AI4LIFE_ENABLE_HISTORICAL_ACQUISITION=1 python -m scripts.prepare_datasets ulb -
 python -m scripts.split_datasets ulb --data-dir "$DATA_ROOT"
 ```
 
-Trên Windows (PowerShell):
+Trên Windows (PowerShell), `$env:` giữ biến cho cả phiên, không chỉ cho một lệnh như bash. Mở khóa trong `try` và trả lại giá trị cũ trong `finally`, để khóa đóng lại kể cả khi lệnh tải lỗi:
 
 ```powershell
 python -m pip install --only-binary=:all: -r requirements/data.txt
-$env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION = "1"
-python -m scripts.prepare_datasets ulb --download-only --data-dir $DATA_ROOT
+$previous = $env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION
+try {
+    $env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION = "1"
+    python -m scripts.prepare_datasets ulb --download-only --data-dir $DATA_ROOT
+} finally {
+    $env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION = $previous
+}
 python -m scripts.split_datasets ulb --data-dir $DATA_ROOT
 ```
 

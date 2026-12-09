@@ -50,7 +50,7 @@ $env:MPLBACKEND = "Agg"; python -m pytest -q -ra
 
 - Trên Windows, `research.txt` cài kèm Torch 2.9.1 bản CPU cho các test và notebook sequence.
 - Bốn test kiểm chặn symlink sẽ skip nếu Windows chưa bật **Developer Mode** (Settings → System → For developers), vì tạo symlink cần quyền này. Bật lên để chạy đủ.
-- Cú pháp biến môi trường khác bash: thay `export X=...` bằng `$env:X = "..."`, và thay `X=1 python ...` bằng `$env:X = "1"; python ...`. Ví dụ PowerShell đầy đủ nằm trong [Course Quickstart](docs/COURSE_QUICKSTART.md).
+- Cú pháp biến môi trường khác bash: thay `export X=...` bằng `$env:X = "..."`. Bash `X=1 python ...` chỉ đặt biến cho một lệnh, còn `$env:X` giữ biến cho cả phiên PowerShell. Với khóa an toàn như `AI4LIFE_ENABLE_HISTORICAL_ACQUISITION`, đặt biến trong `try` và trả lại giá trị cũ trong `finally` như [hướng dẫn Data Owner](docs/Dataset-manifest.md#đọc-tập-và-bảo-vệ-holdout). Ví dụ PowerShell đầy đủ nằm trong [Course Quickstart](docs/COURSE_QUICKSTART.md).
 
 ## Dùng bốn bundle frozen
 
