@@ -66,11 +66,13 @@ def permutation(estimator, data, config):
 
 def audit(root, profile, source, *, explain):
     run = root / profile
-    summary = json.loads((run / "comparison.json").read_text())
-    config = json.loads((run / "config.json").read_text())
+    summary = json.loads((run / "comparison.json").read_text(encoding="utf-8"))
+    config = json.loads((run / "config.json").read_text(encoding="utf-8"))
     dataset, _, _ = PROFILES[profile]
     data = load_cohorts(profile, source, config)
-    assert data.manifest == json.loads((run / "manifest.json").read_text())
+    assert data.manifest == json.loads(
+        (run / "manifest.json").read_text(encoding="utf-8")
+    )
     registry = Registry(root / "registry")
     report = {}
     models = summary["models"]
@@ -155,7 +157,9 @@ def export_metrics(root, destination):
     )
     lines = []
     for profile in PROFILES:
-        summary = json.loads((root / profile / "comparison.json").read_text())
+        summary = json.loads(
+            (root / profile / "comparison.json").read_text(encoding="utf-8")
+        )
         for key in ("models", "frozen_v011"):
             for model, result in summary[key].items():
                 row = {"profile": profile, "source": key, "model": model}
@@ -174,7 +178,7 @@ def export_metrics(root, destination):
                     row[f"api_{perc}"] = result.get("api_latency", {}).get(perc)
                 lines.append(row)
     columns = list(dict.fromkeys(key for line in lines for key in line))
-    with destination.open("x", newline="") as handle:
+    with destination.open("x", newline="", encoding="utf-8") as handle:
         csvout = csv.DictWriter(handle, fieldnames=columns)
         csvout.writeheader()
         csvout.writerows(lines)

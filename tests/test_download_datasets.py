@@ -120,9 +120,25 @@ def test_s6e11_extracts_named_files_and_reuses_complete_cache(monkeypatch, tmp_p
     raw = download_s6e11(tmp_path)
     assert raw == tmp_path / "raw" / "s6e11"
     assert {path.name for path in raw.iterdir()} == {"train.csv", "test.csv", "sample_submission.csv"}
-    assert all((raw / filename).read_text() == "id\n1\n" for filename in S6E11_FILES)
+    assert all((raw / filename).read_text(encoding="utf-8") == "id\n1\n" for filename in S6E11_FILES)
     assert download_s6e11(tmp_path) == raw
     assert len(calls) == 1
+
+
+def test_kaggle_failure_reports_the_cli_reason(monkeypatch, tmp_path):
+    def kaggle(args, **kwargs):
+        raise dataset_files.subprocess.CalledProcessError(
+            1, args, output="403 - Forbidden\nYou must accept this competition's rules\n"
+        )
+
+    monkeypatch.setattr(dataset_files.subprocess, "run", kaggle)
+    with pytest.raises(ValueError) as error:
+        download_s6e11(tmp_path)
+    message = str(error.value)
+    assert "\n" not in message
+    assert S6E11_COMPETITION in message
+    assert "403 - Forbidden You must accept this competition's rules" in message
+    assert not (tmp_path / "raw" / "s6e11").exists()
 
 
 @pytest.mark.parametrize("complete", [True, False])

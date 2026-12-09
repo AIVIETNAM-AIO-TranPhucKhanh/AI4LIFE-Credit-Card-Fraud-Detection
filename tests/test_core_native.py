@@ -199,7 +199,9 @@ def test_ulb_estimator_range_and_sparkov_extreme_ratio():
         FeatureSession("sparkov").transform(sparkov([0]).assign(amt=1e100))
 
 
-def test_development_pins_content_before_parse(tmp_path, admit_development_fixture):
+def test_development_pins_content_before_parse(
+    tmp_path, admit_development_fixture, make_symlink
+):
     rows = sparkov([0, 86400 * 30, 86400 * 120, 86400 * 121])
     rows["is_fraud"] = [0, 1, 0, 1]
     normal = tmp_path / "fraudTrain.csv"
@@ -209,15 +211,14 @@ def test_development_pins_content_before_parse(tmp_path, admit_development_fixtu
     renamed.write_bytes(normal.read_bytes())
     assert load_development("sparkov", renamed)[-1]["source_id"] == "synthetic-fixture"
     reserved = tmp_path / "fraudTest.csv"
-    reserved.write_text("unknown source")
+    reserved.write_text("unknown source", encoding="utf-8")
+    renamed_holdout = reserved.rename(tmp_path / "renamed-holdout.csv")
+    with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
+        load_development("sparkov", renamed_holdout)
     alias = tmp_path / "alias.csv"
-    alias.symlink_to(reserved)
-    for path in [alias, reserved.rename(tmp_path / "renamed-holdout.csv")]:
-        if path == alias:
-            alias.unlink()
-            alias.symlink_to(tmp_path / "renamed-holdout.csv")
-        with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
-            load_development("sparkov", path)
+    make_symlink(alias, renamed_holdout)
+    with pytest.raises(ValueError, match="Unapproved.*SHA-256"):
+        load_development("sparkov", alias)
 
 
 @pytest.mark.parametrize("window", [3600, 86400, 604800])

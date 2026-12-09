@@ -15,3 +15,19 @@ def admit_development_fixture(monkeypatch):
         return path
 
     return admit
+
+
+@pytest.fixture
+def make_symlink():
+    """Create a symlink, or skip where Windows withholds the privilege."""
+
+    def create(link, target):
+        try:
+            link.symlink_to(target)
+        except OSError as error:
+            # WinError 1314: symlinks need Developer Mode or an elevated shell.
+            if getattr(error, "winerror", None) == 1314:
+                pytest.skip("Enable Windows Developer Mode to run symlink checks")
+            raise
+
+    return create

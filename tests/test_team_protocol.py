@@ -84,7 +84,7 @@ def write_team_fixture(root, dataset, train, valid, cutoff=None):
         "splits": items,
     }
     path = root / "manifest.json"
-    path.write_text(json.dumps(document))
+    path.write_text(json.dumps(document), encoding="utf-8")
     return path
 
 
@@ -174,18 +174,20 @@ def test_team_manifest_rejects_incompatible_identity(ulb_manifest, damage):
     else:
         document["cutoffs_seconds"]["test"] = 85000
     if damage not in ("pin", "protocol"):
-        ulb_manifest.write_text(json.dumps(document))
+        ulb_manifest.write_text(json.dumps(document), encoding="utf-8")
         digest = hashlib.sha256(ulb_manifest.read_bytes()).hexdigest()
     with pytest.raises(ValueError):
         TeamDevelopmentCatalog(ulb_manifest, digest, "ulb", protocol=protocol)
 
 
 def test_checksum_fails_before_parser_and_symlinks_are_rejected(
-    ulb_manifest, monkeypatch
+    ulb_manifest, monkeypatch, make_symlink
 ):
     catalog = admit(ulb_manifest)
     validation = ulb_manifest.with_name("val.csv")
-    validation.write_text("changed bytes from a synthetic reserved marker")
+    validation.write_text(
+        "changed bytes from a synthetic reserved marker", encoding="utf-8"
+    )
     monkeypatch.setattr(
         "src.preprocessing.team_catalog.pd.read_csv",
         lambda *a, **k: pytest.fail("parsed before checksum"),
@@ -193,8 +195,9 @@ def test_checksum_fails_before_parser_and_symlinks_are_rejected(
     with pytest.raises(ValueError, match="checksum mismatch"):
         catalog.read("val")
     outside = validation.rename(validation.parent.parent / "outside.csv")
-    validation.symlink_to(outside)
-    with pytest.raises(OSError):
+    make_symlink(validation, outside)
+    # POSIX refuses the link in open(O_NOFOLLOW); Windows refuses it in a path check.
+    with pytest.raises((OSError, ValueError)):
         catalog.read("val")
 
 

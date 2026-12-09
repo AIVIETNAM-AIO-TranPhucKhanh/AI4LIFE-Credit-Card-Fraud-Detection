@@ -51,11 +51,30 @@ Khi huấn luyện, fit bộ điền giá trị và bộ mã hóa chỉ trên tr
 
 Manifest ghi URL nguồn, phiên bản theo nội dung, checksum từng tệp, đơn vị tiền, mốc thời gian, chính sách cột thiếu và thống kê số dòng cùng tỷ lệ gian lận. Mỗi tập có tên tệp, checksum và vai trò `development` hoặc `final_test`.
 
-Data Owner dùng hai lệnh sau trong kho được cấp quyền. Ví dụ này chuẩn bị ULB. Nếu dữ liệu nguồn đã có sẵn dưới `$DATA_ROOT/raw`, chạy trực tiếp lệnh chia.
+Data Owner dùng hai lệnh sau trong kho được cấp quyền. Ví dụ này chuẩn bị ULB. Nếu dữ liệu nguồn đã có sẵn dưới `$DATA_ROOT/raw/<dataset>`, chạy trực tiếp lệnh chia.
+
+`prepare_datasets` bị khóa mặc định, vì dữ liệu gốc chứa cả phần sẽ thành tập test. Chỉ Data Owner bật khóa bằng `AI4LIFE_ENABLE_HISTORICAL_ACQUISITION=1`. Thiếu biến này, lệnh dừng với thông báo `Historical acquisition may access reserved splits`. Thành viên khác không tự tải mà dùng train/validation và manifest đã pin do Data Owner bàn giao.
+
+Cài công cụ tải bằng `requirements/data.txt` (Kaggle CLI, Hugging Face Hub, PyArrow). Kaggle cần đăng nhập (`~/.kaggle/access_token` hoặc `kaggle.json`) và đã chấp nhận rules của competition IEEE-CIS và S6E11. Thư mục nguồn phải đúng tên dataset: `sparkov`, `ulb`, `ieee-cis`, `s6e11`, `cardhistory-fraud`.
 
 ```sh
-python -m scripts.prepare_datasets ulb --download-only --data-dir "$DATA_ROOT"
+python -m pip install --only-binary=:all: -r requirements/data.txt
+AI4LIFE_ENABLE_HISTORICAL_ACQUISITION=1 python -m scripts.prepare_datasets ulb --download-only --data-dir "$DATA_ROOT"
 python -m scripts.split_datasets ulb --data-dir "$DATA_ROOT"
+```
+
+Trên Windows (PowerShell), `$env:` giữ biến cho cả phiên, không chỉ cho một lệnh như bash. Mở khóa trong `try` và trả lại giá trị cũ trong `finally`, để khóa đóng lại kể cả khi lệnh tải lỗi:
+
+```powershell
+python -m pip install --only-binary=:all: -r requirements/data.txt
+$previous = $env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION
+try {
+    $env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION = "1"
+    python -m scripts.prepare_datasets ulb --download-only --data-dir $DATA_ROOT
+} finally {
+    $env:AI4LIFE_ENABLE_HISTORICAL_ACQUISITION = $previous
+}
+python -m scripts.split_datasets ulb --data-dir $DATA_ROOT
 ```
 
 Bàn giao đúng hai tệp train và validation cùng manifest v3 đã được Data Owner pin. Gửi pin SHA-256 qua kênh tin cậy riêng. Dashboard kiểm tra pin, vai trò, checksum và biên thời gian khi người dùng mở tập. Tập test dành cho chấm offline bằng pipeline và ngưỡng đã khóa. Để tái tạo projection v3 cũ có mã đã bị chuyển kiểu, dùng dữ liệu nguồn trong thư mục làm việc mới rồi phát hành pin mới cho output. [Protocol catalog development trên PR #18](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/blob/b1adf709a2e41f9f159df84119becca51d64a917/docs/TEAM_DEVELOPMENT_PROTOCOL.md)

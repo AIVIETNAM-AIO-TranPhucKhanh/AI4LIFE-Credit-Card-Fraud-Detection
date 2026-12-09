@@ -3,7 +3,6 @@
 import hashlib
 import os
 import platform
-import resource
 import time
 from pathlib import Path
 
@@ -27,6 +26,11 @@ from sklearn.metrics import average_precision_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
+
+try:
+    import resource
+except ImportError:  # Windows has no resource module; the field is then null.
+    resource = None
 
 from src.features.native import HISTORY_NAMES
 from src.models.calibration import log_odds
@@ -209,9 +213,11 @@ def run_fold(frame, fold, t):
             "models": out,
             "fit_eval_wall_seconds": costs,
             "whole_fold_wall_seconds": time.perf_counter() - start,
-            "process_peak_rss_bytes_macos": resource.getrusage(
-                resource.RUSAGE_SELF
-            ).ru_maxrss,
+            "process_peak_rss_bytes_macos": (
+                resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+                if resource is not None
+                else None
+            ),
         },
     )
     checkpoint(

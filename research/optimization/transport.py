@@ -33,7 +33,7 @@ def run():
     ]
     output = {}
     with (
-        (ROOT / "transport.log").open("x") as log,
+        (ROOT / "transport.log").open("x", encoding="utf-8") as log,
         subprocess.Popen(cmd, env=env, stdout=log, stderr=log) as proc,
     ):
         try:

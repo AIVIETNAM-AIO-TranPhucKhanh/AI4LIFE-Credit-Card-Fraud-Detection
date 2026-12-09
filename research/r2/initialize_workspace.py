@@ -52,13 +52,15 @@ def initialize(destination):
             pin_key: hashlib.sha256(copy.read_bytes()).hexdigest(),
         }
         (target / "EXPERIMENT_REGISTRY" / binding).write_text(
-            json.dumps(metadata, indent=2) + "\n"
+            json.dumps(metadata, indent=2) + "\n",
+            encoding="utf-8",
         )
     shutil.copyfile(
         SOURCE / "IEEE_PILOT/protocol.json", target / "IEEE_PILOT/protocol.json"
     )
     (target / ".ai4life-r2-workspace").write_text(
-        "Authorized local workdir layout v1\n"
+        "Authorized local workdir layout v1\n",
+        encoding="utf-8",
     )
     return target
 

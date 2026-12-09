@@ -20,7 +20,7 @@ def run():
     policies = pd.read_csv(tables / "policies.csv")
 
     def read(name):
-        return json.loads((ROOT / name).read_text())
+        return json.loads((ROOT / name).read_text(encoding="utf-8"))
 
     assert len(board) == 78 and len(policies) == 735
     assert board.groupby(["profile", "track", "model"]).size().max() == 1
@@ -81,7 +81,7 @@ def run():
         *ROOT.glob("*.md"),
         *(ROOT / "model-cards").glob("*.md"),
     ]:
-        for target in re.findall(r"\]\(([^\s)]+)\)", path.read_text()):
+        for target in re.findall(r"\]\(([^\s)]+)\)", path.read_text(encoding="utf-8")):
             if target.startswith("https://") or target.endswith("EVIDENCE_INDEX.json"):
                 continue
             assert (path.parent / target).exists(), (path, target)

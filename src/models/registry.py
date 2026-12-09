@@ -26,7 +26,9 @@ SOURCE_ROOT = Path(__file__).resolve().parents[2]
 
 @lru_cache(maxsize=1)
 def _frozen_models():
-    document = json.loads((SOURCE_ROOT / "config/frozen-release.json").read_text())
+    document = json.loads(
+        (SOURCE_ROOT / "config/frozen-release.json").read_text(encoding="utf-8")
+    )
     return {
         (item["dataset"], item["model_version"]): item for item in document["models"]
     }
@@ -169,7 +171,7 @@ class Registry:
         )
         if not pointer.exists():
             return None
-        return _token(_regular(pointer).read_text().strip())
+        return _token(_regular(pointer).read_text(encoding="utf-8").strip())
 
     def require_writable(self, dataset, version=None):
         release_ids = _frozen_models()
@@ -200,10 +202,12 @@ class Registry:
             joblib.dump(estimator, stage / "estimator.joblib", compress=3)
             meta["artifact_sha256"] = _digest(stage / "estimator.joblib")
             (stage / "metadata.json").write_text(
-                json.dumps(meta, indent=2, allow_nan=False) + "\n"
+                json.dumps(meta, indent=2, allow_nan=False) + "\n",
+                encoding="utf-8",
             )
             (stage / "metadata.sha256").write_text(
-                _digest(stage / "metadata.json") + "\n"
+                _digest(stage / "metadata.json") + "\n",
+                encoding="utf-8",
             )
             # A concurrently published complete (nonempty) directory cannot be replaced by rename.
             stage.rename(dest)
@@ -217,7 +221,11 @@ class Registry:
         cold = metadata["feature_profile"] == SPARKOV_COLD_PROFILE
         directory = self._directory(dataset)
         with tempfile.NamedTemporaryFile(
-            "w", dir=directory, prefix=".default-", delete=False
+            "w",
+            dir=directory,
+            prefix=".default-",
+            delete=False,
+            encoding="utf-8",
         ) as f:
             f.write(version + "\n")
         try:
@@ -240,7 +248,9 @@ class Registry:
             raise ModelUnavailable(version)
         meta_file = _regular(directory / "metadata.json")
         contents = meta_file.read_bytes()
-        checksum = _regular(directory / "metadata.sha256").read_text().strip()
+        checksum = (
+            _regular(directory / "metadata.sha256").read_text(encoding="utf-8").strip()
+        )
         digest = hashlib.sha256(contents).hexdigest()
         if pinned is not None and not hmac.compare_digest(
             digest, pinned["metadata_sha256"]

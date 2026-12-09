@@ -15,7 +15,7 @@ ROOT = Path(
 )
 HISTORICAL_REPO = Path(os.getenv("AI4LIFE_HISTORICAL_REPO", REPO_ROOT))
 OLD = HISTORICAL_REPO / "experiments/finalization/final-dev01"
-BASE = json.loads((REPO_ROOT / "config/finalization.json").read_text())
+BASE = json.loads((REPO_ROOT / "config/finalization.json").read_text(encoding="utf-8"))
 CONFIG = REPO_ROOT / "config/optimization-r1.json"
 BASELINE_REGISTRY = Path(
     os.getenv(
