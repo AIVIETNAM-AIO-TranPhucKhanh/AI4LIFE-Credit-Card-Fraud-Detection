@@ -107,7 +107,7 @@ def batch_score(api, entry, source):
 def cli_score(registry, entry, source):
     with TemporaryDirectory(prefix="ai4life-cli-smoke-") as folder:
         tx = Path(folder) / "target.json"
-        tx.write_text(json.dumps(source["transaction"]))
+        tx.write_text(json.dumps(source["transaction"]), encoding="utf-8")
         cmd = [
             sys.executable,
             "-m",
@@ -124,7 +124,7 @@ def cli_score(registry, entry, source):
         ]
         if "history" in source:
             history = Path(folder) / "history.json"
-            history.write_text(json.dumps(source["history"]))
+            history.write_text(json.dumps(source["history"]), encoding="utf-8")
             cmd += ["--history", str(history)]
         return json.loads(subprocess.check_output(cmd, text=True, timeout=30))
 
@@ -182,7 +182,7 @@ def smoke(registry, logs):
         "--no-access-log",
     ]
     with (
-        logs.open("x") as handle,
+        logs.open("x", encoding="utf-8") as handle,
         subprocess.Popen(
             cmd, env=env, stdout=handle, stderr=subprocess.STDOUT
         ) as process,

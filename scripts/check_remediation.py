@@ -76,7 +76,7 @@ def checks(args):
                 session.transform(train)
             features = session.transform(valid)
             path = args.reports / dataset / run / "comparison.json"
-            previous = json.loads(path.read_text())
+            previous = json.loads(path.read_text(encoding="utf-8"))
             output[dataset]["runs"][run] = measured = {}
             for name, expected in previous["models"].items():
                 version = expected["model_version"]

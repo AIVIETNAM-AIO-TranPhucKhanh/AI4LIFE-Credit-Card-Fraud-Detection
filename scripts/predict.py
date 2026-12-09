@@ -29,15 +29,13 @@ def predict_csv(session, source, destination, chunk_size, replay):
     if destination.exists():
         raise InputError("Output already exists; choose a new file.")
     with tempfile.NamedTemporaryFile(
-        mode="w",
-        newline="",
-        encoding="utf-8",
-        dir=destination.parent,
-        prefix=".predictions-",
-        delete=False,
-    ) as output:
-        temporary = Path(output.name)
-        try:
+        dir=destination.parent, prefix=".predictions-", delete=False
+    ) as placeholder:
+        temporary = Path(placeholder.name)
+    try:
+        # Close the stream before linking and removing it; Windows cannot delete
+        # a file that is still open.
+        with temporary.open("w", newline="", encoding="utf-8") as output:
             writer = None
             last_time = None
             count = 0
@@ -51,12 +49,11 @@ def predict_csv(session, source, destination, chunk_size, replay):
                         writer.writeheader()
                     writer.writerows(rows)
                     count += len(rows)
-            output.flush()
-            # Hard-link publication cannot replace another concurrent writer's output.
-            os.link(temporary, destination)
-            return count
-        finally:
-            temporary.unlink(missing_ok=True)
+        # Hard-link publication cannot replace another concurrent writer's output.
+        os.link(temporary, destination)
+        return count
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def main(argv=None):

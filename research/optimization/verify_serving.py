@@ -31,7 +31,7 @@ def run():
     for profile, (dataset, feature_profile, _) in PROFILES.items():
         version = f"opt-r1-{profile}-platt"
         interim = ROOT / "registry" / dataset / version
-        m = json.loads((interim / "metadata.json").read_text())
+        m = json.loads((interim / "metadata.json").read_text(encoding="utf-8"))
         base = m["training_config"]["parent_version"]
         _, est = orig.load(dataset, base)
         platt, _ = joblib.load(
@@ -110,7 +110,7 @@ def run():
     os.environ["AI4LIFE_API_PORT"] = str(port)
     env = {**os.environ, "AI4LIFE_REGISTRY": str(reg.root)}
     with (
-        (ROOT / "loopback.log").open("x") as log,
+        (ROOT / "loopback.log").open("x", encoding="utf-8") as log,
         subprocess.Popen(
             [
                 sys.executable,

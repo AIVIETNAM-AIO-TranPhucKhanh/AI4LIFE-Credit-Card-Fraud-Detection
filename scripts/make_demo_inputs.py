@@ -42,9 +42,9 @@ def main():
     if not rows:
         parser.error("Training CSV contains no rows.")
     args.output.mkdir(parents=True, mode=0o700, exist_ok=False)
-    with (args.output / "single.json").open("x") as dst:
+    with (args.output / "single.json").open("x", encoding="utf-8") as dst:
         json.dump(rows[0], dst, indent=2)
-    with (args.output / "batch.csv").open("x", newline="") as dst:
+    with (args.output / "batch.csv").open("x", newline="", encoding="utf-8") as dst:
         writer = csv.DictWriter(dst, fields)
         writer.writeheader()
         writer.writerows(rows)

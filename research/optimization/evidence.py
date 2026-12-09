@@ -11,7 +11,7 @@ from research.optimization.preservation import digest
 def run(verify=False):
     index = ROOT / "EVIDENCE_INDEX.json"
     if verify:
-        files = json.loads(index.read_text())["files"]
+        files = json.loads(index.read_text(encoding="utf-8"))["files"]
         for name, item in files.items():
             if digest(Path(name)) != item:
                 raise ValueError(f"Checksum mismatch: {name}")

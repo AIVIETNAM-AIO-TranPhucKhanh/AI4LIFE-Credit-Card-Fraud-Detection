@@ -27,9 +27,9 @@ def test_fit_compare_repeat_and_reload(tmp_path, admit_development_fixture):
     raw.to_csv(path, index=False)
     admit_development_fixture("ulb", path)
     config_file = tmp_path / "config.json"
-    config = json.loads(DEFAULT_CONFIG.read_text())
+    config = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
     config["catboost"]["iterations"] = 10
-    config_file.write_text(json.dumps(config))
+    config_file.write_text(json.dumps(config), encoding="utf-8")
     reports = tmp_path / "reports"
     registry = tmp_path / "models"
     first = train("ulb", path, "run-one", registry, reports, config_path=config_file)
@@ -62,7 +62,7 @@ def test_frozen_converter_refuses_modified_bytes(tmp_path):
 
 
 def test_lightgbm_unseen_level_matches_single_and_batch():
-    config = json.loads(DEFAULT_CONFIG.read_text())
+    config = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
     frame = pd.DataFrame({"amt": np.arange(200), "category": ["online", "pos"] * 100})
     labels = (frame["amt"] > 100).astype(int)
     model = make_model("lightgbm", list(frame.columns), ["category"], config)

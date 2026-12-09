@@ -31,7 +31,7 @@ sys.path.insert(0, str(W))
 from src.features import ieee_native as native
 
 OUTPUT = HERE.parent / "IEEE_PILOT"
-P = json.loads((OUTPUT / "protocol.json").read_text())
+P = json.loads((OUTPUT / "protocol.json").read_text(encoding="utf-8"))
 DAY = 86400
 PRIVATE = OUTPUT / "private"
 RESULT = OUTPUT / "trials"
@@ -45,7 +45,8 @@ def sha(p):
 def put(path, record):
     temp = path.with_suffix(".tmp")
     temp.write_text(
-        json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
     )
     temp.replace(path)
 
@@ -80,7 +81,7 @@ def load():
         FREEZE
         / "payload/repo/experiments/optimization-r1/decisions/ieee-cis/manifest.json"
     )
-    m = json.loads(manifest.read_text())
+    m = json.loads(manifest.read_text(encoding="utf-8"))
     assert int(frame.iloc[: m["train_rows"]].isFraud.sum()) == m["train_fraud"]
     assert int(frame.iloc[m["train_rows"] :].isFraud.sum()) == m["validation_fraud"]
     assert t.iloc[m["train_rows"]] == m["validation_start_time"]
@@ -232,7 +233,7 @@ def run():
                 rec = RESULT / (key + ".json")
                 vec = PRIVATE / (key + ".npz")
                 if rec.exists():
-                    old = json.loads(rec.read_text())
+                    old = json.loads(rec.read_text(encoding="utf-8"))
                     if (
                         old["hashes"] != base_hashes
                         or old["roles"] != role_info

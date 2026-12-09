@@ -18,7 +18,9 @@ def run(profile):
     dataset, _, clock = PROFILES[profile]
     data = cohorts(profile)
     train, valid, *_ = load_development(dataset, source_path(dataset))
-    models = json.loads((OLD / profile / "comparison.json").read_text())["models"]
+    models = json.loads(
+        (OLD / profile / "comparison.json").read_text(encoding="utf-8")
+    )["models"]
     reg = Registry(OLD / "registry")
     _, tree = reg.load(dataset, models["catboost"]["model_version"])
     _, linear = reg.load(dataset, models["logistic"]["model_version"])
@@ -52,10 +54,12 @@ def run(profile):
         altered["V14"] = data.train.iloc[: data.refit_stop]["V14"].median()
     changed = risk_scores(tree, altered)
     p = ROOT / "decisions" / profile / "catboost.json"
-    threshold = json.loads(p.read_text())["ranking"]["threshold"]
+    threshold = json.loads(p.read_text(encoding="utf-8"))["ranking"]["threshold"]
     alert = s >= threshold
     mlp = risk_scores(reg.load(dataset, models["mlp"]["model_version"])[1], data.valid)
-    other = json.loads((p.parent / "mlp.json").read_text())["ranking"]["threshold"]
+    other = json.loads((p.parent / "mlp.json").read_text(encoding="utf-8"))["ranking"][
+        "threshold"
+    ]
     amount = {"ulb": "Amount", "sparkov": "amt", "ieee-cis": "TransactionAmt"}[dataset]
     money = train[amount].to_numpy()[: data.refit_stop]
     q = np.unique(np.quantile(money, np.linspace(0, 1, 11)))

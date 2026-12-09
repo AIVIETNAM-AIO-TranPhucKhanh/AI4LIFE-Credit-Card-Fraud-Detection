@@ -9,7 +9,7 @@ from research.optimization.preservation import digest
 def run():
     rows = []
     for path in sorted((ROOT / "release-registry").glob("*/*/metadata.json")):
-        m = json.loads(path.read_text())
+        m = json.loads(path.read_text(encoding="utf-8"))
         assert digest(path.parent / "estimator.joblib") == m["artifact_sha256"]
         rows.append(
             {

@@ -36,7 +36,7 @@ def cli_csv(registry, entry, fixture):
     with TemporaryDirectory(prefix="ai4life-frozen-csv-") as folder:
         path = Path(folder)
         source, output = path / "input.csv", path / "scored.csv"
-        with source.open("w", newline="") as stream:
+        with source.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(target))
             writer.writeheader()
             writer.writerows([*history, target])
@@ -64,7 +64,7 @@ def cli_csv(registry, entry, fixture):
             capture_output=True,
             timeout=30,
         )
-        with output.open(newline="") as stream:
+        with output.open(newline="", encoding="utf-8") as stream:
             row = list(csv.DictReader(stream))[-1]
     return {
         **row,
@@ -185,7 +185,9 @@ def main():
     args = parser.parse_args()
     registry = args.registry.resolve(strict=True)
     fixtures = json.loads(
-        (_ROOT / "tests/fixtures/synthetic/frozen-scoring.json").read_text()
+        (_ROOT / "tests/fixtures/synthetic/frozen-scoring.json").read_text(
+            encoding="utf-8"
+        )
     )
     reg = Registry(registry, frozen=True)
     with socket.socket() as sock:

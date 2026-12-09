@@ -25,7 +25,9 @@ def run():
     }
     for option in ["reference", "undersample"]:
         expected = json.loads(
-            (ROOT / "diagnostics" / "ulb" / f"{a}-lightgbm-{option}.json").read_text()
+            (ROOT / "diagnostics" / "ulb" / f"{a}-lightgbm-{option}.json").read_text(
+                encoding="utf-8"
+            )
         )
         est = lgb(option, d.train.iloc[:a], d.y_train[:a])
         score = risk_scores(est, T)

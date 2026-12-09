@@ -5,3 +5,4 @@ ipykernel==7.4.0
 matplotlib-inline==0.2.2
 pillow==13.0.0
 torch==2.9.1; platform_system == "Darwin" and platform_machine == "arm64"
+torch==2.9.1; platform_system == "Windows" and platform_machine == "AMD64"

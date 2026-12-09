@@ -79,9 +79,13 @@ def development_features(source, dataset, profile, manifest):
 
 def run(restored, data, *, report_differences=False):
     root = restored / "payload/repo"
-    locks = json.loads((restored / "FROZEN_CANDIDATES.json").read_text())["candidates"]
+    locks = json.loads(
+        (restored / "FROZEN_CANDIDATES.json").read_text(encoding="utf-8")
+    )["candidates"]
     expected = json.loads(
-        (restored / "payload/provenance/fixture-scores.json").read_text()
+        (restored / "payload/provenance/fixture-scores.json").read_text(
+            encoding="utf-8"
+        )
     )
     release = Registry(root / _REGISTRY, frozen=True)
     legacy = Registry(root / _PARENTS / "registry")
@@ -137,7 +141,9 @@ def run(restored, data, *, report_differences=False):
         )
         if ds in data:
             manifest = json.loads(
-                (root / _PARENTS / profile / "manifest.json").read_text()
+                (root / _PARENTS / profile / "manifest.json").read_text(
+                    encoding="utf-8"
+                )
             )
             outer = risk_scores(
                 model, development_features(data[ds], ds, profile, manifest)

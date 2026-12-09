@@ -246,16 +246,16 @@ def test_cli_replay_failure_does_not_publish_partial_output(registry, tmp_path):
         predict_csv(session, source, target, 2, True)
     assert not target.exists()
     assert not list(tmp_path.glob(".predictions-*"))
-    target.write_text("prior evidence")
+    target.write_text("prior evidence", encoding="utf-8")
     with pytest.raises(InputError, match="exists"):
         predict_csv(session, source, target, 2, True)
-    assert target.read_text() == "prior evidence"
+    assert target.read_text(encoding="utf-8") == "prior evidence"
 
 
 def test_cli_single_csv_schema_and_integrity(registry, tmp_path):
     sample = records("ulb")[0]
     path = tmp_path / "one.json"
-    path.write_text(json.dumps(sample))
+    path.write_text(json.dumps(sample), encoding="utf-8")
     cmd = [
         sys.executable,
         "-m",
