@@ -99,6 +99,25 @@ try {
         Assert-ArtifactHash (Join-Path $r1 $name) $hash
         $seen[$name] = $true
     }
+    $requiredModels = @{
+        'ulb' = @('opt-r1-ulb-platt')
+        'sparkov' = @('opt-r1-sparkov-cold-platt', 'opt-r1-sparkov-history-platt')
+        'ieee-cis' = @('opt-r1-ieee-cis-platt')
+    }
+    foreach ($dataset in $requiredModels.Keys) {
+        foreach ($version in $requiredModels[$dataset]) {
+            $required = @(
+                "registry/$dataset/$version/estimator.joblib",
+                "registry/$dataset/$version/metadata.json",
+                "registry/$dataset/$version/metadata.sha256",
+                "historical-validation/$dataset/$version-validation/comparison.json",
+                "historical-validation/$dataset/$version-validation/data-manifest.json"
+            )
+            foreach ($name in $required) {
+                if (!$seen.ContainsKey($name)) { throw "Missing checksum entry: $name" }
+            }
+        }
+    }
     foreach ($item in (Get-ChildItem -LiteralPath $r1 -Recurse -File)) {
         if ($item.FullName -eq $inner) { continue }
         $relative = $item.FullName.Substring($r1.Length + 1).Replace('\', '/')
