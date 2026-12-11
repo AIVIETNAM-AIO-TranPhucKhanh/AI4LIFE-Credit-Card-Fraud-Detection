@@ -1,0 +1,64 @@
+{
+  "3": {
+    "status": "historical excerpt",
+    "file": "03_core_model_evaluation.ipynb",
+    "source_sha256": "4621840c178a7d13f66ae04d112fd2c2f84dd9f48c43855f012447333212b878",
+    "outputs_retained": 7
+  },
+  "4": {
+    "status": "publication copy retained",
+    "reason": "Original data-loading and stored output include per-transaction EDA (04) or local explanations (06); those contents were not cleared for public redistribution."
+  },
+  "5": {
+    "status": "historical excerpt",
+    "file": "05_feature_engineering.ipynb",
+    "source_sha256": "4486d01ceace82a1638616ec8a6a7aff7db4d3c1df0e6edee56eaa3fec7371b3",
+    "outputs_retained": 3
+  },
+  "6": {
+    "status": "publication copy retained",
+    "reason": "Original data-loading and stored output include per-transaction EDA (04) or local explanations (06); those contents were not cleared for public redistribution."
+  },
+  "7": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "07_development_benchmark.ipynb",
+    "source_sha256": "d9ed11620c4c39007b2017aee4d422e2da49977bb72cab2b4d9f6a054919b54f",
+    "outputs_retained": 4
+  },
+  "8": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "08_sparkov_gru.ipynb",
+    "source_sha256": "4033d5bb872d5df4f47c66a6a95b20faae8e61ab857c27ab238e65b30677d15d",
+    "outputs_retained": 3
+  },
+  "9": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "09_optimization_imbalance.ipynb",
+    "source_sha256": "1e2abdc78068d3ab7416ab73cdc76597b698d945efed6539d82176e3d7bf72f1",
+    "outputs_retained": 3
+  },
+  "10": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "10_calibration_policy.ipynb",
+    "source_sha256": "51f600107563bc6b1a6296e1ab849183c840f44f1afffb580efe02bacfc7e056",
+    "outputs_retained": 3
+  },
+  "11": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "11_hybrid_robustness.ipynb",
+    "source_sha256": "95d4b1e9574c659f8a62781455e1ef6cb1ae2a5ce934450b009f9abaf6fd1833",
+    "outputs_retained": 2
+  },
+  "12": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "12_sequence_comparison.ipynb",
+    "source_sha256": "4d0ce8c874f4dcf6ffb5ee50e1d4f73d83cb4f408a116f1fa03d147fb5d1d659",
+    "outputs_retained": 2
+  },
+  "13": {
+    "status": "historical source with approved aggregate outputs",
+    "file": "13_development_benchmark.ipynb",
+    "source_sha256": "10dcbf2c326bc4c2458c6ffa96976c2fe577242eee517a5beb5fa9405d8091c6",
+    "outputs_retained": 4
+  }
+}
