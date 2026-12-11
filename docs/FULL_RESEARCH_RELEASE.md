@@ -1,8 +1,8 @@
 # AI4LIFE Full Research Release
 
-The publication tag is `v0.2.0-full-research.1`. The CODEOWNER authorized the listed assets. Public downloads become available when the release is published. Check the [release list](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases) for a published entry before downloading. The existing integration RC2 remains the source distribution for the course.
+The approved assets are publicly downloadable from [`v0.2.0-full-research.1`](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1), pinned to commit `1b7b7e250163de2c04e30f760415e0372696f6bf`. The separate integration RC2 remains available for course use.
 
-Release order: merge PR #21, verify the exact accepted main commit and its hosted CI, create the tag from that commit, then publish the verified assets and checksums in the existing draft.
+Release order: PR #21 was merged, the accepted main commit and its hosted CI were verified, then the tag was created from that commit and the verified assets and checksums were published.
 
 ## Research catalogue
 
@@ -46,13 +46,13 @@ python -m streamlit run app.py --server.address 127.0.0.1
 
 In another shell with the same environment, run `python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000`. Use `GET /models` for discovery and `POST /predict` with the [inference contract](INFERENCE_CONTRACT.md). Load serialized estimators only from a verified project release. The registry verifier independently checks each model against the pinned source manifest.
 
-The dashboard lists sealed historical validation reports. Development transactions require an approved catalog and pin. For Sparkov, obtain the pinned official train file with `python -m scripts.prepare_core_data --dataset sparkov --data-dir "$DATA_ROOT"` in the authorized local storage. Keep the official test file out of the catalog. If the release lists `AI4LIFE-Sparkov-development.tar.gz`, verify it against `SHA256SUMS`, extract it outside the checkout, and configure the dashboard using the catalog bundled in that asset. For IEEE-CIS, get access from Kaggle under the competition terms. Keep the project final holdout gated for every dataset. Linux Sparkov Cold exact-digest verification remains a known failure.
+The dashboard lists sealed historical validation reports. Development transactions require an approved catalog and pin. For Sparkov, obtain the pinned official train file with `python -m scripts.prepare_core_data --dataset sparkov --data-dir "$DATA_ROOT"` in the authorized local storage. Keep the official test file out of the catalog. For the published `AI4LIFE-Sparkov-development.tar.gz`, verify it against `SHA256SUMS`, extract it outside the checkout, and configure the dashboard using the catalog bundled in that asset. For IEEE-CIS, get access from Kaggle under the competition terms. Keep the project final holdout gated for every dataset. Linux Sparkov Cold exact-digest verification remains a known failure.
 
 ## Distribution status
 
 The four-bundle archive, historical validation envelopes, 146 retained fitted objects and Sparkov development asset are authorized by the CODEOWNER. Check the published release asset list for availability. The [retained inventory](model-cards/retained-artifacts.json) covers baselines, optimization, ablation, sequence, hybrid, legacy pilot and R2 checkpoints. The release asset `AI4LIFE-retained-research.tar.gz` contains an `inventory.json` mapping exact digests to archive-relative object and metadata filenames. Verify the archive against `SHA256SUMS`. Companion metadata supplies model version, configuration and environment where available. Historical research artifacts can require the matching historical code and environment. The integrated dashboard uses its frozen registry contract.
 
-The project's runnable notebook publication copies and aggregate tables are in source. The [historical snapshots](../notebooks/research/historical/README.md) preserve eligible original cells and aggregate outputs. Original outputs with transaction views, sensitive metadata, unreviewed embedded content or private paths require item-level clearance. Raw competition data is acquired from its provider rather than attached. The candidate Sparkov development asset excludes the official test file and keeps only the native model inputs and label. See [dataset attribution](ATTRIBUTION.md).
+The project's runnable notebook publication copies and aggregate tables are in source. The [historical snapshots](../notebooks/research/historical/README.md) preserve eligible original cells and aggregate outputs. Original outputs with transaction views, sensitive metadata, unreviewed embedded content or private paths require item-level clearance. Raw competition data is acquired from its provider rather than attached. The published Sparkov development asset excludes the official test file and keeps only the native model inputs and label. See [dataset attribution](ATTRIBUTION.md).
 
 ## Windows (PowerShell 5.1 or later)
 

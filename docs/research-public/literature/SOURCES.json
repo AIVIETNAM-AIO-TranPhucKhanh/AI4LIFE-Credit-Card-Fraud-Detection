@@ -1,0 +1,15 @@
+{
+  "YY": "https://doi.org/10.1016/j.frl.2025.109190",
+  "DEM": "https://jmlr.org/papers/v7/demsar06a.html",
+  "IMD": "https://doi.org/10.1080/03610928008827904",
+  "BAF": "https://proceedings.neurips.cc/paper_files/paper/2022/file/d9696563856bd350e4e7ac5e5812f23c-Paper-Datasets_and_Benchmarks.pdf",
+  "DEV": "https://arxiv.org/abs/1911.08623",
+  "DIF": "https://doi.org/10.1109/TKDE.2023.3270293",
+  "DELAY": "https://dalpozz.github.io/static/pdf/TNNLS_2017.pdf",
+  "HBOOK": "https://fraud-detection-handbook.github.io/fraud-detection-handbook/Foreword.html",
+  "HBOOKVAL": "https://fraud-detection-handbook.github.io/fraud-detection-handbook/Chapter_5_ModelValidationAndSelection/ValidationStrategies.html",
+  "SPIKE-CONV": "https://doi.org/10.1016/j.patrec.2024.08.002",
+  "SPIKE-OPT": "https://doi.org/10.1007/978-3-031-73503-5_11",
+  "SPIKE-CODE": "https://github.com/dylanperdigao/Bayesian-Optimization-1D-CSNN",
+  "CODE": "https://github.com/edwardyapp/fraud-detection"
+}
