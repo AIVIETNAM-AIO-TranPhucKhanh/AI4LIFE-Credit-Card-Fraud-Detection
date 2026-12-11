@@ -1,0 +1,72 @@
+{
+  "research_release": "v0.2.0-research.1",
+  "candidates": [
+    {
+      "dataset": "ieee-cis",
+      "feature_profile": "ieee-cis-native-v1",
+      "model_name": "catboost",
+      "model_version": "opt-r1-ieee-cis-platt",
+      "score_semantics": "Platt probability estimate fitted on retrospective development labels.",
+      "threshold": 0.961532107813475,
+      "artifact_sha256": "2e2385d8ec2b8b0e7ab258e49129bfe5f837ff6f7f1787e63db1bc6addc61bea",
+      "metadata_sha256": "b3a71279c8294518bab85e14865ab027af6f294664df27940f8c3296277e0fe5",
+      "parent_version": "dev01-ieee-cis-catboost",
+      "threshold_hex": "0x1.ec4defba39c3bp-1",
+      "audit_score_sha256": "7496b264421f0dbafdb2a57acf63641ecb8d31a51bea1433b08590ab30f4ccd7",
+      "development_rows": 88581,
+      "registry_path": "registry/ieee-cis/opt-r1-ieee-cis-platt",
+      "config_sha256": "3e425479ff7ccbdf1fcd4777cdedc9b6ff8adf169e869eefca6f0c36a46b23e7"
+    },
+    {
+      "dataset": "sparkov",
+      "feature_profile": "sparkov-cold-v1",
+      "model_name": "mlp",
+      "model_version": "opt-r1-sparkov-cold-platt",
+      "score_semantics": "Platt probability estimate fitted on retrospective development labels.",
+      "threshold": 0.7305009517808382,
+      "artifact_sha256": "cc5dfcf0bd7d874712fb8e5c802c4a6f4d3d4ebeb410182394a470ceeeb22691",
+      "metadata_sha256": "e0629bcf1b1815ec4819eed0ddfb785ab4fda915044ed41720bdff6243e09792",
+      "parent_version": "dev01-sparkov-cold-mlp",
+      "threshold_hex": "0x1.7604388330eefp-1",
+      "audit_score_sha256": "6fdc00cfe1c878b9a93ef64cc4186fd43ad5b3f995edf5e88fecf25cf4469ab2",
+      "development_rows": 224989,
+      "registry_path": "registry/sparkov/opt-r1-sparkov-cold-platt",
+      "config_sha256": "3e425479ff7ccbdf1fcd4777cdedc9b6ff8adf169e869eefca6f0c36a46b23e7"
+    },
+    {
+      "dataset": "sparkov",
+      "feature_profile": "sparkov-history-v2",
+      "model_name": "xgboost",
+      "model_version": "opt-r1-sparkov-history-platt",
+      "score_semantics": "Platt probability estimate fitted on retrospective development labels.",
+      "threshold": 0.9678663462806266,
+      "artifact_sha256": "c8310e187fdde64847e1654dbdd7a89fb331adde9c0cbd0d95fdedce6df70608",
+      "metadata_sha256": "b57594b027ce3a9f81ea61f0ce55aac24e066a8dbd9a6a460ac7ac048a9a28c1",
+      "parent_version": "dev01-sparkov-history-xgboost",
+      "threshold_hex": "0x1.ef8c2d80593e3p-1",
+      "audit_score_sha256": "e50ba4814c4e26f30bfd9d8f5bda47457bc81fed01c3bc0c0519880b0e45ef1a",
+      "development_rows": 224989,
+      "registry_path": "registry/sparkov/opt-r1-sparkov-history-platt",
+      "config_sha256": "3e425479ff7ccbdf1fcd4777cdedc9b6ff8adf169e869eefca6f0c36a46b23e7"
+    },
+    {
+      "dataset": "ulb",
+      "feature_profile": "ulb-native-v1",
+      "model_name": "random_forest",
+      "model_version": "opt-r1-ulb-platt",
+      "score_semantics": "Platt probability estimate fitted on retrospective development labels.",
+      "threshold": 0.026311345376405684,
+      "artifact_sha256": "50d9709763d14d9ca348e376a65802ff5d20051157cf267246da1588b7cb7561",
+      "metadata_sha256": "c96699aeb9c890af9bb5436c70fedf5b5d8a8c29de8248972e11d228ed367e89",
+      "parent_version": "rf-stable01-ulb-random_forest",
+      "threshold_hex": "0x1.af15c7f9f2744p-6",
+      "audit_score_sha256": "8c6b119e36960ddd668f8b0fb29367d20fb85f9ddcfe9e6c9f00b20391ab197a",
+      "development_rows": 56402,
+      "registry_path": "registry/ulb/opt-r1-ulb-platt",
+      "config_sha256": "3e425479ff7ccbdf1fcd4777cdedc9b6ff8adf169e869eefca6f0c36a46b23e7"
+    }
+  ],
+  "freeze_package": "v0.2.0-research.1-freeze.1",
+  "sealed_archive_sha256": "0928b85cd67ec07bd8658d8fadfd735b86ded8e1fc1ace0fb37b0fca9092392c",
+  "threshold_operator": ">="
+}

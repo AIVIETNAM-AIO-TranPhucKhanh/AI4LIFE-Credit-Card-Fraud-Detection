@@ -13,7 +13,7 @@ Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_process
 
 ## Kết quả development và hướng dẫn nghiên cứu
 
-Xem [Full Research Release](docs/FULL_RESEARCH_RELEASE.md) để tra model card và xem cách chạy dashboard với fitted models khi release công khai. CODEOWNER đã cho phép phát hành registry, và asset sẽ tải được sau khi release được công bố.
+Bốn model fitted và checksum đã có trên [Full Research Release `v0.2.0-full-research.1`](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1). Dùng [hướng dẫn tải và chạy](docs/FULL_RESEARCH_RELEASE.md) để khởi động CLI, API và dashboard. Xem [báo cáo, slide và hồ sơ freeze R1](docs/research-public/README.md).
 
 Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải review, phạm vi feature khi phục vụ và khả năng tái lập. Sparkov Cold chấm một giao dịch theo dữ liệu hiện tại. History có thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm.
 
