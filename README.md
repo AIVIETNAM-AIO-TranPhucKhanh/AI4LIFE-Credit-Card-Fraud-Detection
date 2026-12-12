@@ -1,29 +1,54 @@
-# AI4LIFE Core Engine · v0.2.0-integration-rc2
+# AI4LIFE
 
-Chấm điểm rủi ro giao dịch và đưa ra quyết định `normal_processing` hoặc `manual_review` theo đúng model version. Repo hợp nhất pipeline dữ liệu, Core, API và dashboard cùng các thí nghiệm ULB, Sparkov và IEEE-CIS. Nghiên cứu gốc giữ ở archive riêng tư `v0.2.0-research.1-freeze.1`.
+**Nghiên cứu phát hiện gian lận thẻ tín dụng**
 
-[Thực hành từ source sạch](docs/COURSE_QUICKSTART.md) với catalog giả lập, train, đánh giá, CLI, API và dashboard.
+AI4LIFE chấm điểm rủi ro giao dịch và áp dụng ngưỡng của từng phiên bản mô hình để tiếp tục xử lý hoặc chuyển sang kiểm tra thủ công. Bạn có thể chạy thử bằng dữ liệu mô phỏng, tải mô hình đã huấn luyện hoặc xem bằng chứng nghiên cứu trên ULB, Sparkov và IEEE-CIS.
 
-| Dataset | Native feature profile | Frozen model version |
-|---|---|---|
-| ULB | `ulb-native-v1` | `opt-r1-ulb-platt` · Random Forest + Platt |
-| Sparkov, một giao dịch | `sparkov-cold-v1` | `opt-r1-sparkov-cold-platt` · MLP + Platt |
-| Sparkov, có lịch sử | `sparkov-history-v2` | `opt-r1-sparkov-history-platt` · XGBoost + Platt |
-| IEEE-CIS transaction | `ieee-cis-native-v1` | `opt-r1-ieee-cis-platt` · CatBoost + Platt |
+[![CI trên main](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/actions/workflows/ci.yml)
 
-## Kết quả development và hướng dẫn nghiên cứu
+## Bắt đầu
 
-Bốn model fitted và checksum đã có trên [Full Research Release `v0.2.0-full-research.1`](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1). Dùng [hướng dẫn tải và chạy](docs/FULL_RESEARCH_RELEASE.md) để khởi động CLI, API và dashboard. Xem [báo cáo, slide và hồ sơ freeze R1](docs/research-public/README.md).
+| Bạn muốn | Mở ở đây |
+| --- | --- |
+| **Chạy thử từ đầu** | [Quickstart với dữ liệu mô phỏng](docs/COURSE_QUICKSTART.md) |
+| **Dùng model đã huấn luyện** | [Tải registry và checksum](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1) · [Hướng dẫn CLI, API và dashboard](docs/FULL_RESEARCH_RELEASE.md) |
+| **Đọc và kiểm chứng nghiên cứu** | [Báo cáo, slide và hồ sơ freeze](docs/research-public/README.md) · [Notebook và số liệu tổng hợp](notebooks/research/README.md) |
 
-Bốn ứng viên được giữ dựa trên chất lượng xếp hạng, tải review, phạm vi feature khi phục vụ và khả năng tái lập. Sparkov Cold chấm một giao dịch theo dữ liệu hiện tại. History có thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm.
+## Hệ thống hoạt động thế nào
 
-- Trên 79.593 giao dịch Sparkov cùng cohort, thêm lịch sử vào LightGBM 15 lá tăng mean-fold AP 0,0990. R1 History vẫn cao hơn ứng viên R2 tốt nhất trên đúng các giao dịch đó.
-- IEEE-CIS dùng bốn tuần theo thời gian. Thêm tám feature transaction-only tăng mean AP CatBoost khoảng 0,00547, thấp hơn mức 0,01 định trước.
-- Đọc [notebook, giáo trình và bảng aggregate](notebooks/research/README.md), [protocol và kết quả R2](research/r2/README.md), [nguồn dữ liệu](docs/DATASET_SOURCES.md) và [giới hạn](docs/KNOWN_LIMITATIONS.md). Kết quả thuộc development hồi cứu. Exact digest Sparkov Cold trên Linux vẫn fail.
+```mermaid
+flowchart LR
+    A["Giao dịch"] --> B["Kiểm tra dữ liệu<br/>và tạo đặc trưng"]
+    B --> C["Mô hình đã hiệu chuẩn"]
+    C --> D{"Điểm đạt ngưỡng?"}
+    D -->|Có| E["Kiểm tra thủ công"]
+    D -->|Không| F["Xử lý thông thường"]
+```
+
+CLI, REST API và dashboard cùng dùng hợp đồng inference. Mỗi kết quả gắn với phiên bản mô hình và ngưỡng đã áp dụng. [Kiến trúc](docs/ARCHITECTURE.md) · [Hợp đồng inference](docs/INFERENCE_CONTRACT.md)
+
+## Bốn mô hình R1
+
+| Dữ liệu | Mô hình | Hồ sơ |
+| --- | --- | --- |
+| ULB | Random Forest + Platt | [Model card](docs/model-cards/ulb.md) |
+| Sparkov Cold | MLP + Platt | [Model card](docs/model-cards/sparkov-cold.md) |
+| Sparkov History | XGBoost + Platt | [Model card](docs/model-cards/sparkov-history.md) |
+| IEEE-CIS | CatBoost + Platt | [Model card](docs/model-cards/ieee-cis.md) |
+
+Sparkov Cold dùng thông tin của giao dịch hiện tại. Sparkov History dùng thêm các giao dịch cùng thẻ xảy ra trước thời điểm chấm. Xem [manifest R1](config/frozen-release.json) để đối chiếu feature profile, phiên bản, ngưỡng và hash của từng bundle.
+
+## Kết quả nghiên cứu
+
+- **Sparkov.** Trên cùng 79.593 giao dịch, thêm lịch sử vào LightGBM 15 lá tăng AP trung bình qua các fold thêm 0,0990. XGBoost History R1 vẫn đạt AP cao hơn ứng viên R2 tốt nhất.
+- **IEEE-CIS.** Trên bốn tuần đánh giá, tám đặc trưng bổ sung từ bảng giao dịch tăng AP trung bình của CatBoost khoảng 0,00547, dưới mức 0,01 đặt trước.
+
+> [!NOTE]
+> Kết quả thuộc phạm vi development hồi cứu. Final holdout vẫn khóa. Sparkov Cold trên Linux chưa đạt xác minh digest chính xác. [Giao thức và kết quả R2](research/r2/README.md) · [Giới hạn](docs/KNOWN_LIMITATIONS.md)
 
 ## Cài source sạch
 
-Chạy từ thư mục candidate, Python **3.11**. Trên macOS arm64, dùng runtime **libomp** tương thích. Trên Linux dùng glibc ≥ 2.28 và `libgomp1`. Trên Windows xem [mục riêng bên dưới](#windows-powershell). Chọn đúng lock cho hệ điều hành/kiến trúc trong [requirements](requirements/README.md). Ví dụ macOS arm64 chạy đủ tests/API/UI/research notebooks.
+Chạy từ thư mục gốc của repository với Python **3.11**. Trên macOS arm64, dùng runtime **libomp** tương thích. Trên Linux dùng glibc ≥ 2.28 và `libgomp1`. Trên Windows xem [mục riêng bên dưới](#windows-powershell). Chọn đúng lock cho hệ điều hành/kiến trúc trong [requirements](requirements/README.md). Ví dụ macOS arm64 chạy đủ tests/API/UI/research notebooks.
 
 ```sh
 python3.11 -m venv .venv
@@ -56,10 +81,10 @@ $env:MPLBACKEND = "Agg"; python -m pytest -q -ra
 
 ## Dùng bốn bundle frozen
 
-Phục hồi archive có quyền theo [Model Registry Guide](docs/MODEL_REGISTRY_GUIDE.md). Dùng SHA từ kênh custody của Owner. Trỏ registry vào thư mục release đã phục hồi và bật frozen mode.
+Tải, kiểm checksum và giải nén registry công khai theo [hướng dẫn Full Research Release](docs/FULL_RESEARCH_RELEASE.md). Đặt `R1_DIR` thành đường dẫn thư mục chứa registry đã giải nén.
 
 ```sh
-export AI4LIFE_REGISTRY="$RESTORED/payload/repo/experiments/optimization-r1/release-registry"
+export AI4LIFE_REGISTRY="$R1_DIR/registry"
 export AI4LIFE_FROZEN_RELEASE=1
 python -m scripts.predict models
 python -m scripts.predict single --dataset ulb --version opt-r1-ulb-platt --input /path/to/unlabelled-ulb.json
@@ -90,20 +115,13 @@ python -m scripts.plot_metrics --report "$REPORTS/evaluation.json" --output-dir 
 
 Policy gate dùng `--criteria` có profile, version, artifact, cohort và floors do team cung cấp. Bản synthetic trong `tests/fixtures/synthetic` dùng để kiểm hợp đồng. Với nghiên cứu lịch sử, [Reproducibility Guide](docs/REPRODUCIBILITY_GUIDE.md) chỉ nguồn, các biến cấu hình và lệnh aggregate replay. Train CLI bị chặn ghi vào directory có phiên bản frozen.
 
-## Tra cứu để tích hợp
+## Cấu trúc repository
 
-- [Architecture](docs/ARCHITECTURE.md), [Data and Feature Contracts](docs/DATA_AND_FEATURE_CONTRACTS.md), [Registry](docs/MODEL_REGISTRY_GUIDE.md), [Inference](docs/INFERENCE_CONTRACT.md).
-- [Integration Handoff](docs/INTEGRATION_HANDOFF.md), [Known Limitations](docs/KNOWN_LIMITATIONS.md) và [Changelog](CHANGELOG.md).
-- Đọc [Nguồn và phạm vi phân phối](docs/ATTRIBUTION.md) để xác định tài liệu, nguồn dữ liệu và quyền truy cập cần thiết.
+| Thư mục | Nội dung |
+| --- | --- |
+| `src/`, `scripts/` | Xử lý dữ liệu, tạo đặc trưng, huấn luyện, đánh giá và inference |
+| `dashboard/`, `app.py` | Dashboard chấm điểm qua API local và giao diện tích hợp |
+| `notebooks/`, `research/` | Bài thực hành mô phỏng, notebook nghiên cứu và giao thức thí nghiệm |
+| `tests/`, `.github/workflows/` | Kiểm thử hợp đồng, notebook, báo cáo và CI |
 
-## Repository cho bài nộp
-
-- `src/`, `scripts/` chứa Core, train/evaluate/serve và catalog. [Data Pipeline và manifest v3](docs/Dataset-manifest.md).
-- `app.py` là dashboard tích hợp sau #17. `dashboard/app.py` chấm điểm qua API local.
-- `notebooks/` có bài thực hành synthetic. `tests/` và `.github/workflows/ci.yml` kiểm hợp đồng.
-
-Đóng góp theo các PR Data Pipeline #12, CI #13, Visualization #14, Core #15 và Dashboard #17. Xem phần quyền truy cập dữ liệu trước khi dùng benchmark.
-
-## Nghiên cứu development
-
-[Notebook phân tích](notebooks/research/README.md) và [mã, giao thức và aggregate R2](research/r2/README.md). Số liệu là kết quả development. Real-data replay sử dụng inputs do custodian cấp.
+[Hợp đồng dữ liệu và feature](docs/DATA_AND_FEATURE_CONTRACTS.md) · [Nguồn dữ liệu](docs/DATASET_SOURCES.md) · [Ghi công và phạm vi phân phối](docs/ATTRIBUTION.md) · [Changelog](CHANGELOG.md)
