@@ -1,0 +1,233 @@
+[
+  {
+    "path": "nn-refresh/autoencoder/sparkov-cold/model.joblib",
+    "sha256": "544a02ce154130d42976a5ab7afa277faa343b574fb19d5b727014c23cf474eb",
+    "bytes": 25823,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/autoencoder/sparkov-history/model.joblib",
+    "sha256": "a3d7f4db42ce2ac2a30dec9ead13b49d42895c08dd2d86edf6f4ffbfed23aeec",
+    "bytes": 33823,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/01-1907.pt",
+    "sha256": "b99df326c613e05453cb0ba1e7de2907a4a5bc545db2221d307acfe2d0707086",
+    "bytes": 5845,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/01-2907.pt",
+    "sha256": "78986b6a855d88fac0193b5050b9ff6ea0908d58bd6e752abcdc5e0399601cd4",
+    "bytes": 5845,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/01-907.pt",
+    "sha256": "bc4128f6b8af5919035664c1a529f731a7e9d0283de26a567f386c097a3fcf9e",
+    "bytes": 5833,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/10-1907.pt",
+    "sha256": "f7ec6dce05c63ce8d11a08f90f4a255a674872c0e79393734dabcef092be57ef",
+    "bytes": 5845,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/10-2907.pt",
+    "sha256": "7711ff368bfe9b0db568585402c515d4e44e999dd36d16d11faa25ce782e02b2",
+    "bytes": 5845,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/10-907.pt",
+    "sha256": "9cfd84ff6f29fca48332e21ba9ce938548d85da8e9b877aeba40f27ae12f6f50",
+    "bytes": 5833,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/baseline-01-1907.pt",
+    "sha256": "fd1a45b8ba8adb26c2bcf025bbd489c1d3e356b1e901bcc758ce2ad9efacf23a",
+    "bytes": 20491,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/baseline-01-2907.pt",
+    "sha256": "5e784127b47ff8ec514d3016697ea911530863f71d5a2c315376d8c97ff133ef",
+    "bytes": 20491,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/baseline-01-907.pt",
+    "sha256": "6b4a02671b0ce2314e19d26a86b423c78f8677787299821c99ef92f62dde26ef",
+    "bytes": 20466,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/baseline-10-1907.pt",
+    "sha256": "cfaa880d97986f610a3cc69b338593e6a60d4c6d335fba4638501ea9832d289e",
+    "bytes": 20491,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/baseline-10-2907.pt",
+    "sha256": "460f7f1aab0ea5811e408cfcd4836c85705a3bf3e123a9334f792fea36124e89",
+    "bytes": 20491,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/run/baseline-10-907.pt",
+    "sha256": "fd7c23e27724e52c993de2e32f3802ae12e52e16bb66e4b87593cc08852206f1",
+    "bytes": 20466,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/devnet/sensitivity/10-1907.pt",
+    "sha256": "6ff49d7451334461cb6c964856a71f71a6eb6af26c9b25170fa7c22919816579",
+    "bytes": 5845,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/sequence/record/gru-17.joblib",
+    "sha256": "0f6795e38843fa4897198f4d8a15d001a7451157e3ecb05f4c04118e2cd0f8b0",
+    "bytes": 19673,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/sequence/record/gru-3.joblib",
+    "sha256": "b3eb71bb7821b87d4ec618f0e2c9d94f67e3e25e613f8b63f7007ad9fbd672d5",
+    "bytes": 19650,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/sequence/record/lstm-17.joblib",
+    "sha256": "f833fd29fda4b03ff2f3b20607c05815d4148ae920858226e8d16db7a72fdfc9",
+    "bytes": 23508,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/sequence/record/lstm-3.joblib",
+    "sha256": "e971f553665711f36858ab08be6346235d84ecee5978f79c5cab6707d8374922",
+    "bytes": 23464,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/tabular/seed43/sparkov-cold/model.joblib",
+    "sha256": "8c29fe087855893a773d3710e23de5744b2a9601ed734f514d790e8feba9a2d6",
+    "bytes": 51671,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/tabular/seed43/sparkov-history/model.joblib",
+    "sha256": "b928e535c2cb27abc5a49d580f05f11a63ded9270ac2f2657313a6253cd060e8",
+    "bytes": 62981,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/tabular/seed44/sparkov-cold/model.joblib",
+    "sha256": "4f454dde5e5f4c72207fbcee9c3d92e6d21c0715ef0a4f196319a8baa0009002",
+    "bytes": 51505,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/tabular/seed44/sparkov-history/model.joblib",
+    "sha256": "272811ce2ce44830bce8b5b1d2be6fb3f9c1d7cc964d2536c2d17ccda15747b0",
+    "bytes": 62710,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/tabular/sparkov-cold/model.joblib",
+    "sha256": "a38dba4aff2ea62567f0336cdeb13d02f1dd646fc36fdee99b0617f6cf2fb14b",
+    "bytes": 51499,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "nn-refresh/tabular/sparkov-history/model.joblib",
+    "sha256": "66cf9939e3a20293d1cda59250b31477521ff1eddfe22aacea678a1d0b237bfb",
+    "bytes": 62802,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed43/gru-16.joblib",
+    "sha256": "7be7a2f1c4ebf8ea8e46853526ab3dd8dfce1fd8094da50eaf8d961ad9723075",
+    "bytes": 19652,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed43/gru-3.joblib",
+    "sha256": "1ecb222de835c5dd04c3d3771fe3883bf5397e100bd279cc9f47d55653620023",
+    "bytes": 19650,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed43/lstm-14.joblib",
+    "sha256": "7108795fdf10eb6d9aba571186fe75ab031042d1b8da0c7d0dc9dbcaf1842ab7",
+    "bytes": 23474,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed43/lstm-3.joblib",
+    "sha256": "915ea9249a07ce6b7a08c2f8144a707e156df95183ef7de85c8e2b42de7536fd",
+    "bytes": 23460,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed44/gru-18.joblib",
+    "sha256": "a563989912089b9629820b8b66eaef461006c0cd8a9a6907fc88b7d63cfb604c",
+    "bytes": 19703,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed44/gru-3.joblib",
+    "sha256": "319ccb51bdeeb6e95edab00fc15bae26d36ead401bc5483b20c14a5af12d66c2",
+    "bytes": 19641,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed44/lstm-17.joblib",
+    "sha256": "5b4fb1c00e7976f3d49aef78b9126fd866af3dc843fbcff3d138ee61e24a7206",
+    "bytes": 23461,
+    "dataset": "Sparkov",
+    "scope": "development"
+  },
+  {
+    "path": "paper13/seq/seed44/lstm-3.joblib",
+    "sha256": "6839301af0f5f6cb3bfa77dc46a740ee3162284ef01b7a2626182f3390a5dc5f",
+    "bytes": 23453,
+    "dataset": "Sparkov",
+    "scope": "development"
+  }
+]
