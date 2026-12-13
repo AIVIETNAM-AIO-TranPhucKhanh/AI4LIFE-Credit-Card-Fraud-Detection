@@ -1,6 +1,6 @@
 # December Research Supplement
 
-Proposed release **v0.2.0-full-research.2** contains the December 12–13 development work and two source kits. The [Full Research Release v0.2.0-full-research.1](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1) remains the download for the frozen four-model R1 registry.
+[Release v0.2.0-full-research.2](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.2) contains the December 12–13 development work and two source kits. The [Full Research Release v0.2.0-full-research.1](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1) remains the download for the frozen four-model R1 registry.
 
 | Asset | Contents |
 | --- | --- |
@@ -12,6 +12,22 @@ Proposed release **v0.2.0-full-research.2** contains the December 12–13 develo
 
 The PDFs and reports retain author credits and describe retrospective development. The binary supplement is based on the project-owned weights trained on the simulated [CC0 Sparkov source](https://www.kaggle.com/datasets/kartik2112/fraud-detection). The Workbench train and test UI fixtures are small partitions of the simulated development sample. The ULB and IEEE-CIS UI fixtures are synthetic. Raw competition data, transaction-level scores, private runtime bundles and final holdout are excluded.
 
-Download links for the supplement become available after maintainer review and release publication. From the asset directory use `shasum -a 256 -c SHA256SUMS` to verify all five archives before extraction. Each source kit includes a registry download reference and setup instructions.
+Download the five archives and SHA256SUMS from the release linked above. From the asset directory use `shasum -a 256 -c SHA256SUMS` to verify all five archives before extraction. Each source kit includes a registry download reference and setup instructions.
 
 Independent checks on macOS arm64 and Python 3.11.18 from extracted source kits reached 84 passing Demo Web tests and 123 passing Workbench tests. The December 12 table verifier and 30 aggregate comparisons from December 13 passed. These checks cover development evidence and local serving. The R1 thresholds remain frozen.
+
+## Additional historical development objects
+
+The [inventory](retained-development.json) identifies 69 distinct Joblib objects outside the first two releases. A catalog entry is not a download or permission to redistribute. Each path is a portable identifier. The 33 Sparkov checkpoints above are excluded from these counts.
+
+| Dataset | Objects | Scope |
+| --- | ---: | --- |
+| ULB | 5 | MLP seeds 42, 43, 44 and two genuine-only autoencoders (32 and 78 epochs) |
+| ULB | 3 | KAN-4 balanced logistic baseline and two CatBoost policy snapshots. Only the 1a3282e620d7821f CatBoost is pinned by the advanced results. |
+| IEEE-CIS | 48 | Two MLP runs (initial and matched), four windows starting on days 121, 128, 135, 142, native and derived features, seeds 841–843. Each object includes Platt calibration and thresholds. |
+| IEEE-CIS | 8 | Shared fitted preprocessors for the window and feature pairs. Both runs produced byte-identical copies. Fitted encoders retain category vocabularies. |
+| IEEE-CIS | 5 | Three tabular MLPs and two genuine-only autoencoders |
+
+The [separate ULB checksum](ULB-SHA256SUMS) identifies the eight-object archive submitted for review. Its outputs use the [MLG-ULB / Worldline database](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) for the contents. Only load trusted Joblib files. Once the asset is available, verify it against this checksum before extracting and follow its README for a synthetic inference check.
+
+The IEEE-CIS entries are metadata only pending explicit confirmation for these additional objects under the [competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules). No raw transactions, row-level scores or final holdout are included. This inventory does not change the frozen R1 models or policies.
