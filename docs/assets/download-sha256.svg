@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="44" viewBox="0 0 184 44" role="img" aria-label="Tải SHA-256">
+  <rect x=".5" y=".5" width="183" height="43" rx="9" fill="#20344F" stroke="#6986AA"/>
+  <path d="M24 11l9 4v6q0 7-9 12-9-5-9-12v-6zM20 22l3 3 5-6" fill="none" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="106" y="28" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="17" fill="white">Tải SHA-256</text>
+</svg>

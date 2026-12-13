@@ -2,6 +2,11 @@
 
 **Nghiên cứu phát hiện gian lận thẻ tín dụng**
 
+[![Tải AI4LIFE-FINAL.zip](docs/assets/download-final.svg)](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/download/v0.2.0-full-research.3/AI4LIFE-FINAL.zip) &nbsp; [![Tải tệp kiểm tra SHA-256](docs/assets/download-sha256.svg)](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/download/v0.2.0-full-research.3/AI4LIFE-FINAL.zip.sha256)
+
+**Trọn bộ · 546,4 MiB** · Mã nguồn, mô hình, notebook, báo cáo, Demo Web và Workbench.<br>
+Sau khi giải nén, mở `00-BAT-DAU.md` để cài đặt và chạy thử.
+
 AI4LIFE chấm điểm rủi ro giao dịch và áp dụng ngưỡng của từng phiên bản mô hình để tiếp tục xử lý hoặc chuyển sang kiểm tra thủ công. Bạn có thể chạy thử bằng dữ liệu mô phỏng, tải mô hình đã huấn luyện hoặc xem bằng chứng nghiên cứu trên ULB, Sparkov và IEEE-CIS.
 
 [![CI trên main](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/actions/workflows/ci.yml)
