@@ -11,7 +11,9 @@ AI4LIFE chấm điểm rủi ro giao dịch và áp dụng ngưỡng của từn
 | Bạn muốn | Mở ở đây |
 | --- | --- |
 | **Chạy thử từ đầu** | [Quickstart với dữ liệu mô phỏng](docs/COURSE_QUICKSTART.md) |
-| **Dùng model đã huấn luyện** | [Tải registry và checksum](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1) · [Hướng dẫn CLI, API và dashboard](docs/FULL_RESEARCH_RELEASE.md) |
+| **Chạy 4 mô hình R1** | [Tải registry và checksum](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.1) · [Hướng dẫn CLI, API và dashboard](docs/FULL_RESEARCH_RELEASE.md) |
+| **Tải các mô hình thử nghiệm** | [8 tệp ULB và 61 tệp IEEE-CIS](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.3) · [Hướng dẫn kiểm tra](docs/research-public/december/README.md) |
+| **Tải báo cáo và ứng dụng** | [PDF, LaTeX, Demo Web, Workbench và 33 checkpoint Sparkov](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.2) |
 | **Đọc và kiểm chứng nghiên cứu** | [Báo cáo, slide và hồ sơ freeze](docs/research-public/README.md) · [Notebook và số liệu tổng hợp](notebooks/research/README.md) |
 
 ## Hệ thống hoạt động thế nào

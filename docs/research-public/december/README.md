@@ -18,7 +18,7 @@ Independent checks on macOS arm64 and Python 3.11.18 from extracted source kits 
 
 ## Additional historical development objects
 
-The [inventory](retained-development.json) identifies 69 distinct Joblib objects outside the first two releases. A catalog entry is not a download or permission to redistribute. Each path is a portable identifier. The 33 Sparkov checkpoints above are excluded from these counts.
+The [inventory](retained-development.json) identifies 69 distinct Joblib objects outside the first two releases. All 69 objects are available in [v0.2.0-full-research.3](https://github.com/AIVIETNAM-AIO-TranPhucKhanh/AI4LIFE-Credit-Card-Fraud-Detection/releases/tag/v0.2.0-full-research.3) as two archives containing 61 models and 8 shared preprocessors. Each path is a portable identifier. The 33 Sparkov checkpoints above are excluded from these counts.
 
 | Dataset | Objects | Scope |
 | --- | ---: | --- |
@@ -28,6 +28,23 @@ The [inventory](retained-development.json) identifies 69 distinct Joblib objects
 | IEEE-CIS | 8 | Shared fitted preprocessors for the window and feature pairs. Both runs produced byte-identical copies. Fitted encoders retain category vocabularies. |
 | IEEE-CIS | 5 | Three tabular MLPs and two genuine-only autoencoders |
 
-The [separate ULB checksum](ULB-SHA256SUMS) identifies the eight-object archive submitted for review. Its outputs use the [MLG-ULB / Worldline database](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) for the contents. Only load trusted Joblib files. Once the asset is available, verify it against this checksum before extracting and follow its README for a synthetic inference check.
+The [original ULB checksum](ULB-SHA256SUMS) still matches the eight-object archive. Its outputs use the [MLG-ULB / Worldline database](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/) for the contents. Only load trusted Joblib files.
 
-The IEEE-CIS entries are metadata only pending explicit confirmation for these additional objects under the [competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules). No raw transactions, row-level scores or final holdout are included. This inventory does not change the frozen R1 models or policies.
+The IEEE-CIS archive includes fitted category vocabularies. Obtain transaction data separately under the [competition rules](https://www.kaggle.com/competitions/ieee-fraud-detection/rules). Neither archive includes raw transactions, row-level scores or final holdout data. The R1 models and policies remain frozen.
+
+### Check the two development archives
+
+Use the [research environment](../../../requirements/README.md) with Python 3.11. Download both .3 archives into an empty directory. From the repository root, set the download path below and run the commands in a shell. Joblib can execute code, so only load trusted files.
+
+```sh
+set -e
+REPO="$PWD"
+cd /path/to/downloads
+shasum -a 256 -c "$REPO/docs/research-public/december/DEVELOPMENT-SHA256SUMS"
+tar -xzf AI4LIFE-ulb-development.tar.gz
+tar -xzf AI4LIFE-ieee-development.tar.gz
+python -B ulb-development/verify.py "$REPO"
+python -B ieee-development/verify.py "$REPO"
+```
+
+The scripts run synthetic inputs through fitted models. They do not measure accuracy or reproduce historical benchmarks.
