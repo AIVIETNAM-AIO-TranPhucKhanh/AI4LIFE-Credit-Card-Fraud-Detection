@@ -1,0 +1,485 @@
+[
+  {
+    "path": "autoencoder/ieee-cis/model.joblib",
+    "sha256": "e0c6ba9c593c8f05bd0f77ca44f1300cac665e47ef7f40317b2d29ebaf630245",
+    "bytes": 522907,
+    "dataset": "IEEE-CIS",
+    "kind": "GenuineAutoencoder"
+  },
+  {
+    "path": "autoencoder/ieee-cis/sensitivity100/refit/model.joblib",
+    "sha256": "7ffdae21174c82325906b61f061d51754616dd834f68d770d582a9fccf0e75d0",
+    "bytes": 522907,
+    "dataset": "IEEE-CIS",
+    "kind": "GenuineAutoencoder"
+  },
+  {
+    "path": "autoencoder/ulb/model.joblib",
+    "sha256": "2392ab9f7190af9dd3b69953856591ceb33ce15938f0c1519653a9b8c1a557c7",
+    "bytes": 30947,
+    "dataset": "ULB",
+    "kind": "GenuineAutoencoder"
+  },
+  {
+    "path": "autoencoder/ulb/sensitivity100/refit/model.joblib",
+    "sha256": "29c6e67687a7d6afbe9c948e28701c0aa2dfe8cebbc1aaba54f2a423e71981eb",
+    "bytes": 30947,
+    "dataset": "ULB",
+    "kind": "GenuineAutoencoder"
+  },
+  {
+    "path": "ieee/121_derived_841_selected.joblib",
+    "sha256": "d6ac7c45f7aa0c039c144c3ac843d1d3aa8d9e5ad162a3e528684167205291f1",
+    "bytes": 350670,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/121_derived_842_selected.joblib",
+    "sha256": "6f922a3ea3d2f151e7dcd237a632759fcd2f0428f8e3a22a7f52980cd51adf26",
+    "bytes": 350709,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/121_derived_843_selected.joblib",
+    "sha256": "d19b7a469049b6bf5d2ec0e7e66d4e77c19245dc9f443fcaa6bf00283fea0cd1",
+    "bytes": 350832,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/121_native_841_selected.joblib",
+    "sha256": "e752d719acccffdfeb3c89985753f16004bde62bfe52bfdfbbfa3f5be6ff15de",
+    "bytes": 324135,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/121_native_842_selected.joblib",
+    "sha256": "e08b3af341f0b63b4d6767a5398e81b8f9c3c7e3b13a86cbc0ad1baad714d51b",
+    "bytes": 324130,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/121_native_843_selected.joblib",
+    "sha256": "f90ae9ae6a4ea4f4144aaa6f6675d85570dcc3365ccb532f583f05c96cb5d806",
+    "bytes": 324043,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/128_derived_841_selected.joblib",
+    "sha256": "568c5bd78a4a5fafbb625ec07aa1a2c4acd0e63d98c8177c867c338eaa8fe91c",
+    "bytes": 348822,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/128_derived_842_selected.joblib",
+    "sha256": "f8b79d11471956bdee35c219e910ec49d1d5f5df1fc4f2f0fc088a9183b17b44",
+    "bytes": 349168,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/128_derived_843_selected.joblib",
+    "sha256": "4653ebd5de5995ae51a7a71699baefd82dfceec11506f3326c64f5b7bcacf2e0",
+    "bytes": 349455,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/128_native_841_selected.joblib",
+    "sha256": "b45dce94070ded1eb3a927a02ecb91e64a22ed495f2b6199811ab0a0d9b9d20a",
+    "bytes": 322382,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/128_native_842_selected.joblib",
+    "sha256": "d949544ace0761e9143d37d24106927a71d9700ee4c28aac6064393ee9736818",
+    "bytes": 322583,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/128_native_843_selected.joblib",
+    "sha256": "f78cbfdc4e9f757ddbf3bf73f56ce85f23a8eca5ef42148e085708a98443e2b3",
+    "bytes": 322345,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/135_derived_841_selected.joblib",
+    "sha256": "883015048c282b58a90830412ec2f60422ee84ec395325b0e49965006eda755e",
+    "bytes": 349585,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/135_derived_842_selected.joblib",
+    "sha256": "d567ac084eed23140d67cda4efc8a31528c3f335d9087880ee21d51d5e6e551f",
+    "bytes": 349887,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/135_derived_843_selected.joblib",
+    "sha256": "7f2e1e2d1ae9afa237a153b71e2d6c95ad5d659747e1a3562a34f4de63dc380e",
+    "bytes": 349789,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/135_native_841_selected.joblib",
+    "sha256": "a4c7a66efd898a958fa5d57669cafd55df4d39197f15a0625c982b2caf24855e",
+    "bytes": 323024,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/135_native_842_selected.joblib",
+    "sha256": "3c9d8e0ee41eb7b08fa5df2c2ac4d40bf233750e31ba74eef910b25d3b6eb490",
+    "bytes": 323272,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/135_native_843_selected.joblib",
+    "sha256": "79d6b0841b575837891813134da711b848968f1b48135376cb3baa683f1c86ee",
+    "bytes": 323079,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/142_derived_841_selected.joblib",
+    "sha256": "c68f1e122c608891ba363526f1d400ed2818a1c559888c5daef0202fe18f057d",
+    "bytes": 349657,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/142_derived_842_selected.joblib",
+    "sha256": "9a9a1db45fdefbb384006cf8be905816f19815f513b78a641f0735f3a72acd92",
+    "bytes": 349771,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/142_derived_843_selected.joblib",
+    "sha256": "5efa6136dfa57491f2beae85fcb99de8adcfb0fa398966ffd4115e2a99d039d7",
+    "bytes": 349662,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/142_native_841_selected.joblib",
+    "sha256": "a40e55685db9d269827cc72cf5db409cedf1c0ffb16de0e2c5db67de1b203ac8",
+    "bytes": 324962,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/142_native_842_selected.joblib",
+    "sha256": "8862212aa7ba8256a9744e5cb9d45fdca1d11dc20c0617c9b4f3281960eff0ca",
+    "bytes": 324954,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/142_native_843_selected.joblib",
+    "sha256": "22e4610f0bd590518cd70ec8bf61a2db7383cd34fc40c57192aa57f440d48a9d",
+    "bytes": 325017,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee/prep_121_derived.joblib",
+    "sha256": "fd93625ebf15953b502bf5fa2fe130110c557ce53166694b7a2a83af3e0c1b3d",
+    "bytes": 30948,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_121_native.joblib",
+    "sha256": "307bc471c6ec46b791a0299972236ad4b3b59e9bde2df70e90597a0647418ea6",
+    "bytes": 30606,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_128_derived.joblib",
+    "sha256": "d73beaa98e9531bcf8e7097ef3bd8880bb956623bfe627e25b5723fd3b55db3c",
+    "bytes": 30813,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_128_native.joblib",
+    "sha256": "fdccef9c9024edbe40e55028fe23cd2824a9672f12ece36e89ab81d491ea5721",
+    "bytes": 30479,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_135_derived.joblib",
+    "sha256": "ba3cb32f679bd381a03410ca674641a8878fd3e702b92f7540453c9af6cd0907",
+    "bytes": 30540,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_135_native.joblib",
+    "sha256": "3933ad85df063c2a15b167fef5e71caaf4cc3c8c19bba557a9eda7bb48c98484",
+    "bytes": 30188,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_142_derived.joblib",
+    "sha256": "bb6422059e2478215f658bb6556bee63210834bc124c9e56a01e933bc8d71c47",
+    "bytes": 30806,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee/prep_142_native.joblib",
+    "sha256": "f009dcacf6cbcd64bb976f3c4f98bc50ca1961cb6b54aabeb61573e6083a9794",
+    "bytes": 30481,
+    "dataset": "IEEE-CIS",
+    "kind": "StandardScaler + OneHotEncoder"
+  },
+  {
+    "path": "ieee_matched/121_derived_841_selected.joblib",
+    "sha256": "5c343de23408bbdffc7c2f9ba52eec8239101386b1e9bd96f0f8cb37c4b988fa",
+    "bytes": 350635,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/121_derived_842_selected.joblib",
+    "sha256": "34ff07cece6981e967317ee5b9742fd687cafd4ea8043a416ca7c8911288c821",
+    "bytes": 350781,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/121_derived_843_selected.joblib",
+    "sha256": "42dc9c933f8d7effa6b5ecc1bdde498ecf646142d0b3c83dfd41d00fb2b61610",
+    "bytes": 350800,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/121_native_841_selected.joblib",
+    "sha256": "1f2e8f76f1a66e677992e7e106e7de09dedf3bf1ca0b7021e2364a84b9b998b5",
+    "bytes": 324048,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/121_native_842_selected.joblib",
+    "sha256": "a2943b8974a42093218f0b45637c6dd8d967cb02c5c441c26bd244fcd5828dc2",
+    "bytes": 323991,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/121_native_843_selected.joblib",
+    "sha256": "5b7ea27528d2597d4c38e95127309dc6eb54608875fed396bfef756d9446aacb",
+    "bytes": 324019,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/128_derived_841_selected.joblib",
+    "sha256": "cada6127c3a44705fefc2379979fa58eed0ad3cbe0497ad76f7cb539fd930a8f",
+    "bytes": 347730,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/128_derived_842_selected.joblib",
+    "sha256": "b60199193c4daee0d1069d47a54dc1989bd34c4958cde6788573506896cf037e",
+    "bytes": 347640,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/128_derived_843_selected.joblib",
+    "sha256": "bf54ba183a8b38f24027f8890dfac2e627fdfe9672d8e7a9502e7fd5cb2a476f",
+    "bytes": 347934,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/128_native_841_selected.joblib",
+    "sha256": "4d16d1bac869a79901ac53a4e6701ac8bcca1bb9e928804bcb4ec241bd003855",
+    "bytes": 321175,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/128_native_842_selected.joblib",
+    "sha256": "fc425d44e95cf4dffdb9dc750f32d5a29f18d57021632bf7320ddf66653003e2",
+    "bytes": 321325,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/128_native_843_selected.joblib",
+    "sha256": "0b07f4c58ffcec63b2f1833179619080757fabb191ceaa4111381d92006b5b36",
+    "bytes": 321201,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/135_derived_841_selected.joblib",
+    "sha256": "926eed793610b15b822ad1e1d33875c32e50543f530da91cda58e2c19f42cc92",
+    "bytes": 349583,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/135_derived_842_selected.joblib",
+    "sha256": "08bb786b1b5219e0f2005c3554472d1d5ac059dba5b6da80dc2db0882cb3437a",
+    "bytes": 349904,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/135_derived_843_selected.joblib",
+    "sha256": "46f06a2d88bfdae05a1321e450533009c88170994d4366dac58312b7a6da025f",
+    "bytes": 349870,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/135_native_841_selected.joblib",
+    "sha256": "be3a04b2c5438a4f013a46ecef60e1185fe8d02d37e7e55ca446bb5c65f55c0d",
+    "bytes": 323031,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/135_native_842_selected.joblib",
+    "sha256": "a48a85a7603c0d696ec05051df2bd7599735cbb230ed805c0bc36782b3a40643",
+    "bytes": 323373,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/135_native_843_selected.joblib",
+    "sha256": "0616226c0e8d61b7415fa93369abac7bb9e0b576137081d811a3ded1ac00c5f5",
+    "bytes": 323172,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/142_derived_841_selected.joblib",
+    "sha256": "15d77da2dd525a871a7244a53ffcb731a8f5c930163e97768857ce982a36be4b",
+    "bytes": 349606,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/142_derived_842_selected.joblib",
+    "sha256": "cdc7769111e50ced60b38caf018c93ef020a5c00f64bf94e656d929bdf3e1c77",
+    "bytes": 349714,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/142_derived_843_selected.joblib",
+    "sha256": "b8ee1119f819821408fed210ba556d30ae47c42c1162975cf865cac5adfb78f9",
+    "bytes": 349674,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/142_native_841_selected.joblib",
+    "sha256": "740f78d6a74f8921120df9ed960f992f3e5770137adc9d2200631550763d5088",
+    "bytes": 324978,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/142_native_842_selected.joblib",
+    "sha256": "1a065ea82bb929c125dc2fd5ce69c59f41c2fe6d8b3cd8f4a90c3988add5968d",
+    "bytes": 324975,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "ieee_matched/142_native_843_selected.joblib",
+    "sha256": "5f09dfada9e745af5c3b8bc3765d600f2e68ac4b356d3fb38e4b3327259d5f08",
+    "bytes": 324994,
+    "dataset": "IEEE-CIS",
+    "kind": "MLP + Platt + thresholds"
+  },
+  {
+    "path": "tabular/ieee-cis/model.joblib",
+    "sha256": "57fd25d1cece71cd16a063e78786639a3648e3e9091ddb44e354c95f9429f4d7",
+    "bytes": 383217,
+    "dataset": "IEEE-CIS",
+    "kind": "MLPClassifier"
+  },
+  {
+    "path": "tabular/seed43/ieee-cis/model.joblib",
+    "sha256": "ccd7654abbc47ba007194d267438240ba5eee6f0d9836926ffc2a12ba4f73d4f",
+    "bytes": 383170,
+    "dataset": "IEEE-CIS",
+    "kind": "MLPClassifier"
+  },
+  {
+    "path": "tabular/seed43/ulb/model.joblib",
+    "sha256": "aa6f536466455f8831cdafa52efbcdffd36aa78eb1eaa5375f5e8c8363083836",
+    "bytes": 59449,
+    "dataset": "ULB",
+    "kind": "MLPClassifier"
+  },
+  {
+    "path": "tabular/seed44/ieee-cis/model.joblib",
+    "sha256": "bd3584542ecdd101e97fa153ba0622e6aab41fb6a9d9d247ab877ce50bcd3c40",
+    "bytes": 383686,
+    "dataset": "IEEE-CIS",
+    "kind": "MLPClassifier"
+  },
+  {
+    "path": "tabular/seed44/ulb/model.joblib",
+    "sha256": "2bf27d4ce44d7fd970ff2740786d28c65853c87a956a8b03a7bc8398bba56a95",
+    "bytes": 59241,
+    "dataset": "ULB",
+    "kind": "MLPClassifier"
+  },
+  {
+    "path": "tabular/ulb/model.joblib",
+    "sha256": "c9d0257e5a1587b805a69d1b1008ae39d4555d30748e82eadbe07e60d308442c",
+    "bytes": 59407,
+    "dataset": "ULB",
+    "kind": "MLPClassifier"
+  },
+  {
+    "path": "kan4/catboost_cv_tuned-1a3282e620d7821f.joblib",
+    "sha256": "1a3282e620d7821f25858f6ff3bd2c6b25504e38af71effa1a8e6ff053b4e8e7",
+    "bytes": 126596,
+    "dataset": "ULB",
+    "kind": "catboost_cv_tuned"
+  },
+  {
+    "path": "kan4/catboost_cv_tuned-d82398463eb01e53.joblib",
+    "sha256": "d82398463eb01e53e20274c3a914ea82ede3213f76105eb8842840f6f6e6e72f",
+    "bytes": 126595,
+    "dataset": "ULB",
+    "kind": "catboost_cv_tuned"
+  },
+  {
+    "path": "kan4/logistic_balanced-cabc7c3524f40c21.joblib",
+    "sha256": "cabc7c3524f40c2123e4b786c4e90013ec84c8ee7482c4874f32b93d84b4b762",
+    "bytes": 2064,
+    "dataset": "ULB",
+    "kind": "logistic_balanced"
+  }
+]
