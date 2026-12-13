@@ -14,3 +14,5 @@ Các tài liệu ghi lại phương pháp, kết quả development và phần tr
 | [Notebook nghiên cứu](../../notebooks/research/README.md) · [Kết quả aggregate R2](../../research/r2/README.md) | Notebook, kết quả đã duyệt và hướng dẫn tái lập |
 
 Final holdout vẫn khóa. Tài liệu báo cáo kết quả development, giữ nguyên ngưỡng R1 và nêu giới hạn theo [nền tảng và phạm vi sử dụng](../KNOWN_LIMITATIONS.md).
+
+[December Research Supplement](december/README.md) indexes the December 12–13 reports, research artifacts and local app source kits.
